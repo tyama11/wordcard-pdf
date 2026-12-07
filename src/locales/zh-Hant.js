@@ -5,7 +5,7 @@ export default {
   // Header
   'app.title': '單字卡 PDF 產生器',
   'app.description': '將 CSV 檔案轉換為雙面列印單字卡 PDF 的線上工具。',
-  'header.privacy': 'CSV 檔案僅在瀏覽器本機端處理，絕不上傳至任何伺服器',
+  'header.privacy': 'CSV 於瀏覽器本機處理（※ 僅在指定圖片 URL 時連線取得圖片）',
   'header.localeSelectAria': '選擇語言',
 
   // AI Guide
@@ -35,6 +35,8 @@ export default {
   'step1.helpLine2': '系統會自動辨識第 1 行的標題名稱（如 <code>front,back</code>、<code>表|裏</code>、<code>問題|答え</code> 等）。',
   'step1.helpLine3': '編碼支援 <strong>UTF-8</strong>（含/不含 BOM）與 <strong>Shift_JIS</strong>（自動判定）。',
   'step1.helpLine4': '儲存格內若包含換行或逗號，請遵循 RFC 4180 標準以雙引號括起。',
+  'step1.helpLine5': '儲存格內僅輸入圖片 URL（<code>https://...</code>）時會將圖片最大化配置於卡面；若要與文字或數學式混排，請使用 <code>![](圖片URL)</code>。',
+  'step1.helpLine6': '僅在指定圖片 URL 時才會由瀏覽器取得圖片；因 CORS 限制無法直接取得的圖片，將透過公開圖片代理（<code>wsrv.nl</code>）取得。',
 
   // Summary
   'summary.cardCount': '共 {count} 張卡片（A4 共 {sheets} 頁・雙面）',
@@ -67,6 +69,7 @@ export default {
 
   // Progress
   'progress.creating': '正在建立第 {done} / {total} 面',
+  'progress.fetchingImages': '正在載入圖片 ({done} / {total})',
 
   // Print Notice
   'printNotice.title': '列印注意事項',
@@ -78,11 +81,13 @@ export default {
   'printNotice.borderless': '<strong>無邊界列印</strong>: 請務必關閉「無邊界列印」（否則會因影像放大導致正反面對不齊）。',
 
   // Cheatsheet
-  'cheatsheet.summary': '數學式與化學式語法說明（TeX・mhchem 語法速查表）',
-  'cheatsheet.intro': '在儲存格文字中加入以下語法，即可排版顯示精美的數學式或化學式。',
+  'cheatsheet.summary': '數學式、化學式與圖片語法說明（TeX・mhchem・圖片 URL 速查表）',
+  'cheatsheet.intro': '在儲存格文字中加入以下語法，即可排版顯示精美的數學式、化學式或圖片。',
   'cheatsheet.inlineMath': '行內數學式: <code>$式子$</code> 或 <code>\\(式子\\)</code>',
   'cheatsheet.displayMath': '獨立行數學式（置中）: <code>$$式子$$</code> 或 <code>\\[式子\\]</code>',
   'cheatsheet.chemistry': '化學式／反應式: <code>\\ce{式子}</code>（在數學式外亦可直接使用）',
+  'cheatsheet.imageStandalone': '僅顯示圖片（滿版）: 在儲存格內僅輸入圖片 URL（<code>https://...</code>）',
+  'cheatsheet.imageMixed': '文字與圖片混排: <code>![](https://...)</code>（依字數自動縮放）',
   'cheatsheet.dollar': '半形錢字號: <code>\\$</code>',
   'cheatsheet.thSyntax': '語法（範例）',
   'cheatsheet.thDescription': '說明',
@@ -94,12 +99,18 @@ export default {
   'cheatsheet.descReaction': '化學反應式',
   'cheatsheet.descIon': '離子電荷',
   'cheatsheet.descEquilibrium': '平衡反應箭頭',
+  'cheatsheet.descImageUrl': '單張圖片於卡片框內最大化顯示',
+  'cheatsheet.descImageMd': '圖片與文字或數學式一同顯示',
   'cheatsheet.descDollar': '顯示半形錢字號',
 
   // Confirm Dialog
   'dialog.defaultTitle': '確認數學式語法',
   'dialog.title': '發現 {count} 處數學式語法錯誤',
   'dialog.description': '若直接產生，錯誤的部分將以紅字印出，卡片下方亦會標示「⚠ 數學式錯誤」。',
+  'dialog.imageTitle': '發現 {count} 處圖片載入或語法問題',
+  'dialog.imageDescription': '若直接產生，無法讀取的圖片將以紅字 URL 印出，卡片下方亦會標示「⚠ 圖片錯誤」。',
+  'dialog.mixedTitle': '發現 {count} 處數學式或圖片問題',
+  'dialog.mixedDescription': '若直接產生，有問題的部分將以紅字印出，卡片下方亦會顯示錯誤提示。',
   'dialog.cancel': '返回修改',
   'dialog.proceed': '略過並繼續產生',
   'dialog.rowSide': '第 {row} 列・{side}：',
@@ -110,7 +121,10 @@ export default {
   'alert.pdfFailed': '產生 PDF 時發生錯誤。',
   'alert.largeFile': '卡片數量超過 1,000 張（共 {count} 張），產生 PDF 可能需要數分鐘。請不要關閉瀏覽器並耐心等候。',
   'alert.yenReplaced': '已自動將日圓符號（¥）替換為反斜線（\\）：共 {count} 處',
+  'alert.externalImagesInfo': '包含 {count} 個外部圖片 URL。產生 PDF 時將取得圖片（受 CORS 限制的圖片會透過公開代理 wsrv.nl 取得）。',
   'alert.texWarningTitle': '數學式語法警告: 包含 {count} 處無效的 TeX 語法，但仍會繼續產生 PDF。',
+  'alert.imageWarningTitle': '圖片警告: 包含 {count} 處圖片 URL 或語法問題，但仍可繼續產生 PDF。',
+  'alert.mixedWarningTitle': '數學式與圖片警告: 包含 {count} 處問題，但仍可繼續產生 PDF。',
   'alert.texWarningItem': '第 {row} 列・{side}：{source} — {explanation}',
   'alert.moreItems': '以及其他 {count} 項',
 
@@ -142,4 +156,14 @@ export default {
   'tex.error.unknown': '數學式語法有誤（{msg}）',
   'tex.errorNote': '⚠ 數學式錯誤：{error}{more}',
   'tex.moreErrors': ' 以及其他 {count} 項',
+
+  // Image errors
+  'image.error.unclosedSyntax': '圖片語法 ![](URL) 缺少結尾括號 )',
+  'image.error.emptyUrl': '圖片 URL 為空（請如 ![](https://...) 指定圖片 URL）',
+  'image.error.unsupportedUrl': '不支援的圖片 URL（請指定以 https:// 或 http:// 開頭的 URL）',
+  'image.error.notAnImage': '該 URL 並非圖片檔案（請指定圖片本身的 URL，而非網頁網址）',
+  'image.error.timeout': '取得圖片逾時（請確認網路連線或 URL）',
+  'image.error.invalidDataUrl': '無法讀取圖片資料（data:image/...）',
+  'image.error.fetchFailed': '無法取得圖片（請確認連結是否失效或受存取限制）',
+  'image.errorNote': '⚠ 圖片錯誤：{error}{more}',
 };

@@ -5,7 +5,7 @@ export default {
   // Header
   'app.title': 'Word Card PDF Maker',
   'app.description': 'A web tool to generate double-sided printable flashcard PDFs from a CSV file.',
-  'header.privacy': 'CSV files are processed entirely in your browser and never uploaded anywhere.',
+  'header.privacy': 'CSV files are processed in your browser (* external connections are made only when fetching image URLs).',
   'header.localeSelectAria': 'Select language',
 
   // AI Guide
@@ -35,6 +35,8 @@ export default {
   'step1.helpLine2': 'Header row is detected automatically (e.g. <code>front,back</code>, <code>表|裏</code>, <code>問題|答え</code>).',
   'step1.helpLine3': 'Supported character encodings: <strong>UTF-8</strong> (with or without BOM) and <strong>Shift_JIS</strong> (auto-detected).',
   'step1.helpLine4': 'If a cell contains line breaks or commas, enclose it in double quotes according to the RFC 4180 standard.',
+  'step1.helpLine5': 'Enter only an image URL (<code>https://...</code>) in a cell to fit the image across the card, or use <code>![](image_URL)</code> to mix images with text and math.',
+  'step1.helpLine6': 'Images are fetched from your browser only when image URLs are specified. Images blocked by CORS are fetched via a public image proxy (<code>wsrv.nl</code>).',
 
   // Summary
   'summary.cardCount': '{count} cards ({sheets} A4 double-sided sheets)',
@@ -67,6 +69,7 @@ export default {
 
   // Progress
   'progress.creating': 'Generating page {done} / {total}',
+  'progress.fetchingImages': 'Loading images ({done} / {total})',
 
   // Print Notice
   'printNotice.title': 'Printing Tips',
@@ -78,11 +81,13 @@ export default {
   'printNotice.borderless': '<strong>Borderless printing</strong>: Turn OFF borderless printing (it enlarges the page and causes misalignment).',
 
   // Cheatsheet
-  'cheatsheet.summary': 'How to write math & chemical formulas (TeX & mhchem cheatsheet)',
-  'cheatsheet.intro': 'You can format math and chemical formulas cleanly by embedding the following syntax in cell text.',
+  'cheatsheet.summary': 'How to write math, chemical formulas & images (TeX, mhchem & image URL cheatsheet)',
+  'cheatsheet.intro': 'You can format math, chemical formulas, and images cleanly by embedding the following syntax in cell text.',
   'cheatsheet.inlineMath': 'Inline math: <code>$formula$</code> or <code>\\(formula\\)</code>',
   'cheatsheet.displayMath': 'Block math (centered): <code>$$formula$$</code> or <code>\\[formula\\]</code>',
   'cheatsheet.chemistry': 'Chemical formula / reaction: <code>\\ce{...}</code> (works outside math mode too)',
+  'cheatsheet.imageStandalone': 'Image only (full card): Put only an image URL (<code>https://...</code>) in the cell',
+  'cheatsheet.imageMixed': 'Text mixed with image: <code>![](https://...)</code> (auto-scales with text)',
   'cheatsheet.dollar': 'Literal dollar sign: <code>\\$</code>',
   'cheatsheet.thSyntax': 'Syntax (example)',
   'cheatsheet.thDescription': 'Description',
@@ -94,12 +99,18 @@ export default {
   'cheatsheet.descReaction': 'Chemical equation',
   'cheatsheet.descIon': 'Ionic charge',
   'cheatsheet.descEquilibrium': 'Equilibrium reaction arrow',
+  'cheatsheet.descImageUrl': 'Fit single image maximally inside card',
+  'cheatsheet.descImageMd': 'Display image alongside text or math',
   'cheatsheet.descDollar': 'Display dollar sign',
 
   // Confirm Dialog
   'dialog.defaultTitle': 'Check Math Formulas',
   'dialog.title': 'Found {count} error(s) in math formula syntax',
   'dialog.description': 'If you proceed, errors will be printed in red with "⚠ Math Error" shown at the bottom of the card.',
+  'dialog.imageTitle': 'Found {count} issue(s) with image loading or syntax',
+  'dialog.imageDescription': 'If you proceed, failed images will be printed as red URLs with "⚠ Image error" shown at the bottom of the card.',
+  'dialog.mixedTitle': 'Found {count} issue(s) in math formulas or images',
+  'dialog.mixedDescription': 'If you proceed, problematic parts will be printed in red with an error note at the bottom of the card.',
   'dialog.cancel': 'Go Back and Edit',
   'dialog.proceed': 'Proceed Anyway',
   'dialog.rowSide': 'Row {row}, {side}:',
@@ -110,7 +121,10 @@ export default {
   'alert.pdfFailed': 'An error occurred while generating the PDF.',
   'alert.largeFile': 'With over 1,000 cards ({count} cards), PDF generation may take a few minutes. Please keep your browser window open.',
   'alert.yenReplaced': 'Replaced yen sign (¥) with backslash (\\): {count} occurrence(s)',
+  'alert.externalImagesInfo': 'Contains {count} external image URL(s). Images will be fetched when generating the PDF (CORS-restricted images use the public proxy wsrv.nl).',
   'alert.texWarningTitle': 'Math syntax warning: {count} invalid TeX expression(s) found, but PDF will still be generated.',
+  'alert.imageWarningTitle': 'Image warning: {count} image URL or syntax issue(s) found, but PDF can still be generated.',
+  'alert.mixedWarningTitle': 'Math & image warning: {count} issue(s) found, but PDF can still be generated.',
   'alert.texWarningItem': 'Row {row}, {side}: {source} — {explanation}',
   'alert.moreItems': 'and {count} more',
 
@@ -142,4 +156,14 @@ export default {
   'tex.error.unknown': 'Math formula syntax error ({msg})',
   'tex.errorNote': '⚠ Math error: {error}{more}',
   'tex.moreErrors': ' and {count} more',
+
+  // Image errors
+  'image.error.unclosedSyntax': 'Missing closing parenthesis ) in image syntax ![](URL)',
+  'image.error.emptyUrl': 'Image URL is empty (specify a URL like ![](https://...))',
+  'image.error.unsupportedUrl': 'Unsupported image URL (use a URL starting with https:// or http://)',
+  'image.error.notAnImage': 'URL does not point to an image file (use the direct image URL instead of a web page)',
+  'image.error.timeout': 'Image request timed out (check your connection or URL)',
+  'image.error.invalidDataUrl': 'Failed to decode image data (data:image/...)',
+  'image.error.fetchFailed': 'Failed to load image (check if the URL is broken or restricted)',
+  'image.errorNote': '⚠ Image error: {error}{more}',
 };

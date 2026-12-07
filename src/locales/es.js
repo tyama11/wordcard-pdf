@@ -5,7 +5,7 @@ export default {
   // Header
   'app.title': 'Creador de tarjetas de vocabulario en PDF',
   'app.description': 'Herramienta web para generar tarjetas de vocabulario en PDF listas para imprimir a doble cara a partir de un archivo CSV.',
-  'header.privacy': 'El CSV se procesa únicamente en el navegador y no se envía a ningún servidor',
+  'header.privacy': 'El CSV se procesa en el navegador (* solo se conecta al exterior al obtener URL de imágenes)',
   'header.localeSelectAria': 'Seleccionar idioma',
 
   // AI Guide
@@ -35,6 +35,8 @@ export default {
   'step1.helpLine2': 'El encabezado de la primera fila se detecta automáticamente (<code>表|裏</code>, <code>front|back</code>, <code>問題|答え</code>, etc.).',
   'step1.helpLine3': 'Compatible con codificación <strong>UTF-8</strong> (con/sin BOM) y <strong>Shift_JIS</strong> (detección automática).',
   'step1.helpLine4': 'Si una celda contiene saltos de línea o comas, enciérrela entre comillas dobles conforme al estándar RFC 4180.',
+  'step1.helpLine5': 'Escriba solo una URL de imagen (<code>https://...</code>) en una celda para mostrar la imagen completa, o use <code>![](URL_de_imagen)</code> para combinar imágenes con texto o fórmulas.',
+  'step1.helpLine6': 'Las imágenes solo se descargan desde el navegador cuando se indican URL de imágenes. Si un sitio bloquea CORS, se obtienen mediante un proxy público de imágenes (<code>wsrv.nl</code>).',
 
   // Summary
   'summary.cardCount': '{count} tarjetas ({sheets} hojas A4 · doble cara)',
@@ -67,6 +69,7 @@ export default {
 
   // Progress
   'progress.creating': 'Creando página {done} de {total}',
+  'progress.fetchingImages': 'Cargando imágenes ({done} / {total})',
 
   // Print Notice
   'printNotice.title': 'Instrucciones de impresión',
@@ -78,11 +81,13 @@ export default {
   'printNotice.borderless': '<strong>Impresión sin bordes</strong>: Desactive la opción «Sin bordes» (evita ampliaciones y desalineaciones).',
 
   // Cheatsheet
-  'cheatsheet.summary': 'Cómo escribir fórmulas matemáticas y químicas (guía rápida de TeX / mhchem)',
-  'cheatsheet.intro': 'Inserte la siguiente sintaxis en el texto de las celdas para formatear fórmulas matemáticas y químicas con precisión.',
+  'cheatsheet.summary': 'Cómo escribir fórmulas e imágenes (guía rápida de TeX, mhchem y URL de imágenes)',
+  'cheatsheet.intro': 'Inserte la siguiente sintaxis en el texto de las celdas para mostrar fórmulas matemáticas, químicas e imágenes.',
   'cheatsheet.inlineMath': 'Fórmula en línea: <code>$fórmula$</code> o <code>\\(fórmula\\)</code>',
   'cheatsheet.displayMath': 'Fórmula en bloque (centrada): <code>$$fórmula$$</code> o <code>\\[fórmula\\]</code>',
   'cheatsheet.chemistry': 'Fórmulas y reacciones químicas: <code>\\ce{fórmula}</code> (se puede escribir directamente fuera del modo matemático)',
+  'cheatsheet.imageStandalone': 'Solo imagen (tarjeta completa): escriba únicamente la URL de la imagen (<code>https://...</code>) en la celda',
+  'cheatsheet.imageMixed': 'Texto con imagen: <code>![](https://...)</code> (se ajusta automáticamente con el texto)',
   'cheatsheet.dollar': 'Símbolo de dólar ordinario: <code>\\$</code>',
   'cheatsheet.thSyntax': 'Sintaxis (ejemplo)',
   'cheatsheet.thDescription': 'Descripción',
@@ -94,12 +99,18 @@ export default {
   'cheatsheet.descReaction': 'Ecuación química',
   'cheatsheet.descIon': 'Carga iónica',
   'cheatsheet.descEquilibrium': 'Flecha de equilibrio químico',
+  'cheatsheet.descImageUrl': 'Imagen única ajustada al máximo en la tarjeta',
+  'cheatsheet.descImageMd': 'Mostrar imagen junto con texto o fórmulas',
   'cheatsheet.descDollar': 'Mostrar el símbolo de dólar',
 
   // Confirm Dialog
   'dialog.defaultTitle': 'Revisión de fórmulas',
   'dialog.title': 'Se encontraron {count} errores en la sintaxis de las fórmulas',
   'dialog.description': 'Si continúa, las partes con errores se imprimirán en rojo y se mostrará el aviso «⚠ Error en fórmula» al pie de la tarjeta.',
+  'dialog.imageTitle': 'Se encontraron {count} problemas al cargar o escribir imágenes',
+  'dialog.imageDescription': 'Si continúa, las imágenes que no se pudieron cargar se imprimirán en rojo y se mostrará «⚠ Error de imagen» al pie de la tarjeta.',
+  'dialog.mixedTitle': 'Se encontraron {count} problemas en fórmulas o imágenes',
+  'dialog.mixedDescription': 'Si continúa, las partes con problemas se imprimirán en rojo con un aviso de error al pie de la tarjeta.',
   'dialog.cancel': 'Volver y corregir',
   'dialog.proceed': 'Continuar y crear de todos modos',
   'dialog.rowSide': 'Fila {row} · {side}:',
@@ -110,7 +121,10 @@ export default {
   'alert.pdfFailed': 'Ocurrió un error al crear el PDF.',
   'alert.largeFile': 'El archivo contiene más de 1.000 tarjetas ({count} tarjetas); la generación del PDF puede tardar varios minutos. No cierre el navegador mientras se procesa.',
   'alert.yenReplaced': 'Se sustituyó el símbolo de yen (¥) por una barra invertida (\\): {count} ocurrencias',
+  'alert.externalImagesInfo': 'Contiene {count} URL de imágenes externas. Las imágenes se descargarán al crear el PDF (las bloqueadas por CORS usan el proxy público wsrv.nl).',
   'alert.texWarningTitle': 'Errores de sintaxis TeX: se detectaron {count} expresiones TeX no válidas, pero el PDF se generará igualmente.',
+  'alert.imageWarningTitle': 'Aviso de imágenes: se detectaron {count} problemas de URL o sintaxis de imagen, pero el PDF puede generarse igualmente.',
+  'alert.mixedWarningTitle': 'Aviso de fórmulas e imágenes: se detectaron {count} problemas, pero el PDF puede generarse igualmente.',
   'alert.texWarningItem': 'Fila {row} · {side}: {source} — {explanation}',
   'alert.moreItems': 'y {count} más',
 
@@ -142,4 +156,14 @@ export default {
   'tex.error.unknown': 'Error en la sintaxis de la fórmula ({msg})',
   'tex.errorNote': '⚠ Error en fórmula: {error}{more}',
   'tex.moreErrors': ' y {count} más',
+
+  // Image errors
+  'image.error.unclosedSyntax': 'Falta el paréntesis de cierre ) en la sintaxis de imagen ![](URL)',
+  'image.error.emptyUrl': 'La URL de la imagen está vacía (indique una URL como ![](https://...))',
+  'image.error.unsupportedUrl': 'URL de imagen no compatible (use una URL que comience con https:// o http://)',
+  'image.error.notAnImage': 'La URL no corresponde a un archivo de imagen (use la URL directa de la imagen y no una página web)',
+  'image.error.timeout': 'Se agotó el tiempo de espera al obtener la imagen (compruebe la conexión o la URL)',
+  'image.error.invalidDataUrl': 'No se pudieron leer los datos de imagen (data:image/...)',
+  'image.error.fetchFailed': 'No se pudo obtener la imagen (compruebe si el enlace está roto o restringido)',
+  'image.errorNote': '⚠ Error de imagen: {error}{more}',
 };
