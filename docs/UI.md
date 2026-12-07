@@ -23,8 +23,8 @@ The application is structured as a clean, single-column workflow divided into lo
 - **Application Title**: `単語カードPDFメーカー`
 - **One-line Description**: `CSVファイルから両面印刷用の単語カードPDFを生成するWebツールです。`
 - **Privacy Note / Notice**:
-  - Exact text: `CSVはブラウザ内だけで処理され、どこにも送信されません`
-  - Style: Badge or subtle callout box with a shield/lock icon emphasizing local client-side processing.
+  - Exact text: `CSVはブラウザ内で処理されます（※画像URL指定時のみ画像を取得します）`
+  - Style: Badge or subtle callout box with a shield/lock icon emphasizing local client-side processing while noting external image URL fetching.
 - **Language Selector Menu (`#locale-select`)**:
   - Element: `<select id="locale-select">` located in the header.
   - Supported options: Japanese (`ja`), English (`en`), Spanish (`es`), Simplified Chinese (`zh-CN`), Traditional Chinese (`zh-TW`).
@@ -76,6 +76,7 @@ Directly under the header and above Step 1:
     - Header row is optional and automatically detected (`表|裏`, `front|back`, etc.).
     - Supported encodings: UTF-8 (with/without BOM) or Shift_JIS (auto-detected).
     - Multi-line cells and fields containing commas must be quoted per RFC 4180.
+    - Image embedding: standalone image URL (`https://...`) fills the card; `![](URL)` mixes images with text/math; CORS-blocked images fall back to public image proxy `wsrv.nl`.
 
 ---
 

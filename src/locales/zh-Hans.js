@@ -5,7 +5,7 @@ export default {
   // Header
   'app.title': '单词卡 PDF 生成器',
   'app.description': '一款从 CSV 文件生成双面打印单词卡 PDF 的网页工具。',
-  'header.privacy': 'CSV 仅在浏览器本地处理，绝不会上传到任何服务器',
+  'header.privacy': 'CSV 在浏览器本地处理（※ 仅在包含图片 URL 时联网获取图片）',
   'header.localeSelectAria': '选择语言',
 
   // AI Guide
@@ -35,6 +35,8 @@ export default {
   'step1.helpLine2': '首行表头会自动识别（如 <code>front,back</code> 等）。',
   'step1.helpLine3': '字符编码支持 <strong>UTF-8</strong>（带/不带 BOM）与 <strong>Shift_JIS</strong>（自动检测）。',
   'step1.helpLine4': '若单元格内含有换行或逗号，请遵循 RFC 4180 标准用双引号将其包裹。',
+  'step1.helpLine5': '单元格内仅填写图片 URL（<code>https://...</code>）时图片将铺满卡片；与文字或公式混排时请使用 <code>![](图片URL)</code>。',
+  'step1.helpLine6': '仅在指定图片 URL 时由浏览器获取图片；因 CORS 限制无法直连的图片将通过公开图片代理（<code>wsrv.nl</code>）获取。',
 
   // Summary
   'summary.cardCount': '{count} 张卡片（A4 共 {sheets} 页・双面）',
@@ -67,6 +69,7 @@ export default {
 
   // Progress
   'progress.creating': '正在生成第 {done} / {total} 页',
+  'progress.fetchingImages': '正在加载图片 ({done} / {total})',
 
   // Print Notice
   'printNotice.title': '打印注意事项',
@@ -78,11 +81,13 @@ export default {
   'printNotice.borderless': '<strong>无边距打印</strong>: 请务必关闭「无边距打印」（开启会导致图像被放大偏移）。',
 
   // Cheatsheet
-  'cheatsheet.summary': '数学公式与化学式编写方法（TeX / mhchem 速查表）',
-  'cheatsheet.intro': '在单元格文本中嵌入以下语法，即可美观地排版显示数学公式和化学式。',
+  'cheatsheet.summary': '数学公式、化学式与图片编写方法（TeX / mhchem / 图片 URL 速查表）',
+  'cheatsheet.intro': '在单元格文本中嵌入以下语法，即可美观地排版显示数学公式、化学式和图片。',
   'cheatsheet.inlineMath': '行内公式: <code>$公式$</code> 或 <code>\\(公式\\)</code>',
   'cheatsheet.displayMath': '独立行公式（居中）: <code>$$公式$$</code> 或 <code>\\[公式\\]</code>',
   'cheatsheet.chemistry': '化学式与方程式: <code>\\ce{公式}</code>（在公式环境外也可直接书写）',
+  'cheatsheet.imageStandalone': '仅显示图片（满卡）: 单元格内仅填写图片 URL（<code>https://...</code>）',
+  'cheatsheet.imageMixed': '文字与图片混排: <code>![](https://...)</code>（随字数自动缩放）',
   'cheatsheet.dollar': '普通半角美元符号: <code>\\$</code>',
   'cheatsheet.thSyntax': '语法示例',
   'cheatsheet.thDescription': '说明',
@@ -94,12 +99,18 @@ export default {
   'cheatsheet.descReaction': '化学反应方程式',
   'cheatsheet.descIon': '离子电荷',
   'cheatsheet.descEquilibrium': '化学平衡可逆箭头',
+  'cheatsheet.descImageUrl': '单张图片在卡片内最大化显示',
+  'cheatsheet.descImageMd': '图片与文字或公式同卡混排',
   'cheatsheet.descDollar': '显示半角美元符号',
 
   // Confirm Dialog
   'dialog.defaultTitle': '公式检查',
   'dialog.title': '发现 {count} 处公式语法错误',
   'dialog.description': '如果直接生成，有错误的部分将以红字打印，并在卡片下方标注「⚠ 公式错误」。',
+  'dialog.imageTitle': '发现 {count} 处图片加载或语法问题',
+  'dialog.imageDescription': '如果直接生成，无法读取的图片将以红色 URL 打印，并在卡片下方标注「⚠ 图片错误」。',
+  'dialog.mixedTitle': '发现 {count} 处公式或图片问题',
+  'dialog.mixedDescription': '如果直接生成，有问题的内容将以红字打印，并在卡片下方显示错误提示。',
   'dialog.cancel': '返回修改',
   'dialog.proceed': '仍然生成',
   'dialog.rowSide': '第 {row} 行・{side}：',
@@ -110,7 +121,10 @@ export default {
   'alert.pdfFailed': '生成 PDF 时发生错误。',
   'alert.largeFile': '卡片数量超过 1,000 张（共 {count} 张），生成 PDF 可能需要几分钟。请不要关闭浏览器并耐心等待。',
   'alert.yenReplaced': '已将日元符号（¥）转换为反斜杠（\\）：共 {count} 处',
+  'alert.externalImagesInfo': '包含 {count} 个外部图片 URL。生成 PDF 时将获取图片（受 CORS 限制的图片将通过公开代理 wsrv.nl 获取）。',
   'alert.texWarningTitle': '公式语法警告: 包含 {count} 处无效 TeX 语法，但仍将继续生成 PDF。',
+  'alert.imageWarningTitle': '图片警告: 包含 {count} 处图片 URL 或语法问题，但仍可继续生成 PDF。',
+  'alert.mixedWarningTitle': '公式与图片警告: 包含 {count} 处问题，但仍可继续生成 PDF。',
   'alert.texWarningItem': '第 {row} 行・{side}：{source} — {explanation}',
   'alert.moreItems': '以及其他 {count} 项',
 
@@ -142,4 +156,14 @@ export default {
   'tex.error.unknown': '公式书写格式有误（{msg}）',
   'tex.errorNote': '⚠ 公式错误：{error}{more}',
   'tex.moreErrors': ' 及其余 {count} 处',
+
+  // Image errors
+  'image.error.unclosedSyntax': '图片语法 ![](URL) 缺少右括号 )',
+  'image.error.emptyUrl': '图片 URL 为空（请按 ![](https://...) 格式填写 URL）',
+  'image.error.unsupportedUrl': '不支持的图片 URL（请使用以 https:// 或 http:// 开头的 URL）',
+  'image.error.notAnImage': '该 URL 不是图片文件（请填写图片本身的直链 URL，而非网页地址）',
+  'image.error.timeout': '获取图片超时（请检查网络连接或 URL）',
+  'image.error.invalidDataUrl': '无法读取图片数据（data:image/...）',
+  'image.error.fetchFailed': '无法获取图片（请检查 URL 是否失效或受访问限制）',
+  'image.errorNote': '⚠ 图片错误：{error}{more}',
 };

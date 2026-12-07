@@ -43,7 +43,7 @@
         <svg class="privacy-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
         </svg>
-        <span data-i18n="header.privacy">CSVはブラウザ内だけで処理され、どこにも送信されません</span>
+        <span data-i18n="header.privacy">CSVはブラウザ内で処理されます（※画像URL指定時のみ画像を取得します）</span>
       </div>
     </header>
 
@@ -93,6 +93,8 @@
               <li data-i18n-html="step1.helpLine2">1行目のヘッダーは自動検出されます（<code>表|裏</code>、<code>front|back</code>、<code>問題|答え</code> など）。</li>
               <li data-i18n-html="step1.helpLine3">文字コードは <strong>UTF-8</strong>（BOM付き/なし）および <strong>Shift_JIS</strong> に対応しています（自動判定）。</li>
               <li data-i18n-html="step1.helpLine4">セル内に改行やカンマを含む場合は、RFC 4180 規格に従いダブルクォートで囲んでください。</li>
+              <li data-i18n-html="step1.helpLine5">セルに画像URL（<code>https://...</code>）のみを入力するとカード全面に画像を配置し、文字や数式と混在させる場合は <code>![](画像URL)</code> で画像を埋め込めます。</li>
+              <li data-i18n-html="step1.helpLine6">画像URLを指定した場合のみブラウザから画像を取得します。CORS制限により直接取得できない画像は、公開画像プロキシ（<code>wsrv.nl</code>）を経由して取得します。</li>
             </ul>
           </div>
         </details>
@@ -189,13 +191,15 @@
 
       <!-- Cheat sheet -->
       <details class="cheatsheet-details">
-        <summary data-i18n="cheatsheet.summary">数式・化学式の書き方（TeX・mhchem記法チートシート）</summary>
+        <summary data-i18n="cheatsheet.summary">数式・化学式・画像の書き方（TeX・mhchem・画像URLチートシート）</summary>
         <div class="details-content">
-          <p data-i18n="cheatsheet.intro">セル内のテキストに以下の記法を埋め込むことで、数式や化学式をきれいに表示できます。</p>
+          <p data-i18n="cheatsheet.intro">セル内のテキストに以下の記法を埋め込むことで、数式・化学式や画像をきれいに表示できます。</p>
           <ul>
             <li data-i18n-html="cheatsheet.inlineMath">インライン数式: <code>$式$</code> または <code>\(式\)</code></li>
             <li data-i18n-html="cheatsheet.displayMath">独立行数式（センタリング）: <code>$$式$$</code> または <code>\[式\]</code></li>
             <li data-i18n-html="cheatsheet.chemistry">化学式・反応式: <code>\ce{式}</code>（数式の外でもそのまま記述できます）</li>
+            <li data-i18n-html="cheatsheet.imageStandalone">画像のみ（カード全面）: セルに画像URL（<code>https://...</code>）のみを記述</li>
+            <li data-i18n-html="cheatsheet.imageMixed">テキストと画像の混在: <code>![](https://...)</code>（文字数に合わせて自動縮小）</li>
             <li data-i18n-html="cheatsheet.dollar">通常のドル記号（半角）: <code>\$</code></li>
           </ul>
           <table class="cheat-table">
@@ -214,6 +218,8 @@
               <tr><td><code>\ce{2H2 + O2 -> 2H2O}</code></td><td data-i18n="cheatsheet.descReaction">化学反応式</td></tr>
               <tr><td><code>\ce{Fe^{3+}}</code></td><td data-i18n="cheatsheet.descIon">イオン電荷</td></tr>
               <tr><td><code>\ce{A &lt;=&gt; B}</code></td><td data-i18n="cheatsheet.descEquilibrium">平衡反応の矢印</td></tr>
+              <tr><td><code>https://.../img.png</code></td><td data-i18n="cheatsheet.descImageUrl">画像単体でカード枠内に最大化表示</td></tr>
+              <tr><td><code>りんご ![](https://...)</code></td><td data-i18n="cheatsheet.descImageMd">テキストや数式と一緒に画像を表示</td></tr>
               <tr><td><code>\$</code></td><td data-i18n="cheatsheet.descDollar">半角ドル記号の表示</td></tr>
             </tbody>
           </table>
@@ -224,7 +230,7 @@
     <!-- Confirmation Dialog -->
     <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-dialog-title">
       <h2 id="confirm-dialog-title" data-i18n="dialog.defaultTitle">数式の確認</h2>
-      <p data-i18n="dialog.description">このまま作成すると、誤りのある部分は赤字で印刷され、カードの下に「⚠ 数式エラー」と表示されます。</p>
+      <p id="confirm-dialog-desc" data-i18n="dialog.description">このまま作成すると、誤りのある部分は赤字で印刷され、カードの下に「⚠ 数式エラー」と表示されます。</p>
       <div class="confirm-dialog-list" id="confirm-dialog-list"></div>
       <footer class="confirm-dialog-footer">
         <button type="button" id="dialog-cancel-btn" class="btn secondary-btn" autofocus data-i18n="dialog.cancel">戻って直す</button>

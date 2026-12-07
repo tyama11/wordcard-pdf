@@ -1,6 +1,7 @@
 import './style.css';
 import { decodeBytes, parseCards, hasHeaderRow, pdfFilenameFor } from './csv.js';
-import { renderFace, findTexErrors, explainTexErrorLocalized } from './tex.js';
+import { renderFace, findFaceErrors, explainTexErrorLocalized } from './tex.js';
+import { collectCardsImages, prefetchImages } from './image.js';
 import { normalizeInput } from './texsplit.js';
 import { buildCardsPdf, buildCalibrationPdf } from './pdf.js';
 import {
@@ -44,6 +45,7 @@ let loadedCards = [];
 let hasDetectedHeader = false;
 let loadedFileName = '';
 let currentTexErrors = [];
+let prefetchedImagesMap = null;
 let isProceedingWithGeneration = false;
 let currentAlerts = null;
 let currentProgress = null;
@@ -60,6 +62,7 @@ const alertContainer = document.getElementById('alert-container');
 
 const confirmDialog = document.getElementById('confirm-dialog');
 const confirmDialogTitle = document.getElementById('confirm-dialog-title');
+const confirmDialogDesc = document.getElementById('confirm-dialog-desc');
 const confirmDialogList = document.getElementById('confirm-dialog-list');
 const dialogCancelBtn = document.getElementById('dialog-cancel-btn');
 const dialogProceedBtn = document.getElementById('dialog-proceed-btn');
@@ -233,13 +236,26 @@ function updateLargeFileWarning() {
 }
 
 /**
+ * Returns the warning banner i18n title key based on error kinds present.
+ * @param {Array<{ kind?: 'tex' | 'image' }>} warnings
+ * @returns {string}
+ */
+function getWarningTitleKey(warnings) {
+  const hasTex = warnings.some((w) => w.kind !== 'image');
+  const hasImg = warnings.some((w) => w.kind === 'image');
+  if (hasImg && hasTex) return 'alert.mixedWarningTitle';
+  if (hasImg) return 'alert.imageWarningTitle';
+  return 'alert.texWarningTitle';
+}
+
+/**
  * Render error/warning alerts in the UI using currentAlerts state.
  */
 function renderCurrentAlerts() {
   alertContainer.innerHTML = '';
   if (!currentAlerts) return;
 
-  const { error, info, warnings = [] } = currentAlerts;
+  const { error, info, infos = [], warnings = [] } = currentAlerts;
 
   if (error) {
     const errBox = document.createElement('div');
@@ -248,10 +264,11 @@ function renderCurrentAlerts() {
     alertContainer.appendChild(errBox);
   }
 
-  if (info) {
+  const allInfos = [...(info ? [info] : []), ...infos];
+  for (const infoItem of allInfos) {
     const infoBox = document.createElement('div');
     infoBox.className = 'alert-box alert-info';
-    infoBox.textContent = t(info.key, info.params);
+    infoBox.textContent = t(infoItem.key, infoItem.params);
     alertContainer.appendChild(infoBox);
   }
 
@@ -262,7 +279,7 @@ function renderCurrentAlerts() {
     const title = document.createElement('p');
     title.style.margin = '0 0 6px';
     title.style.fontWeight = 'bold';
-    title.textContent = t('alert.texWarningTitle', { count: warnings.length });
+    title.textContent = t(getWarningTitleKey(warnings), { count: warnings.length });
     warnBox.appendChild(title);
 
     const ul = document.createElement('ul');
@@ -295,7 +312,7 @@ function renderCurrentAlerts() {
 
 /**
  * Updates alerts state and re-renders alert container.
- * @param {{ error?: { key: string, params?: Record<string, any> }, info?: { key: string, params?: Record<string, any> }, warnings?: Array<any> }} [alerts]
+ * @param {{ error?: { key: string, params?: Record<string, any> }, info?: { key: string, params?: Record<string, any> }, infos?: Array<{ key: string, params?: Record<string, any> }>, warnings?: Array<any> }} [alerts]
  */
 function setAlerts(alerts) {
   currentAlerts = alerts || null;
@@ -303,12 +320,13 @@ function setAlerts(alerts) {
 }
 
 /**
- * Validate TeX expressions across all loaded cards.
+ * Validate TeX expressions, image syntax, and (optionally) resolved image results across all loaded cards.
  * @param {Array<{front: string, back: string}>} cards
  * @param {boolean} hasHeader
- * @returns {Array<{row: number, sideKey: string, side: string, source: string, message: string, ja: string}>}
+ * @param {Map<string, any> | null} [resolvedImages=null]
+ * @returns {Array<{kind: 'tex' | 'image', row: number, sideKey: string, side: string, source: string, message: string, ja: string}>}
  */
-function validateCardsTex(cards, hasHeader) {
+function validateCardsContent(cards, hasHeader, resolvedImages = null) {
   const entries = [];
   const rowOffset = hasHeader ? 2 : 1;
 
@@ -317,9 +335,10 @@ function validateCardsTex(cards, hasHeader) {
     const row = i + rowOffset;
 
     // Check front
-    const frontErrors = findTexErrors(card.front);
+    const frontErrors = findFaceErrors(card.front, resolvedImages);
     for (const err of frontErrors) {
       entries.push({
+        kind: err.kind,
         row,
         sideKey: 'csv.sideFront',
         side: 'front',
@@ -330,9 +349,10 @@ function validateCardsTex(cards, hasHeader) {
     }
 
     // Check back
-    const backErrors = findTexErrors(card.back);
+    const backErrors = findFaceErrors(card.back, resolvedImages);
     for (const err of backErrors) {
       entries.push({
+        kind: err.kind,
         row,
         sideKey: 'csv.sideBack',
         side: 'back',
@@ -347,10 +367,34 @@ function validateCardsTex(cards, hasHeader) {
 }
 
 /**
+ * Builds the list of informational alert items for the current CSV.
+ * @param {number} yenCount
+ * @param {number} externalImageCount
+ * @returns {Array<{ key: string, params: Record<string, any> }>}
+ */
+function buildCsvInfos(yenCount, externalImageCount) {
+  const infos = [];
+  if (yenCount > 0) {
+    infos.push({ key: 'alert.yenReplaced', params: { count: yenCount } });
+  }
+  if (externalImageCount > 0) {
+    infos.push({ key: 'alert.externalImagesInfo', params: { count: externalImageCount } });
+  }
+  return infos;
+}
+
+let currentCsvYenCount = 0;
+let currentExternalImageCount = 0;
+
+/**
  * Handles raw CSV / TSV text processing.
  * @param {string} rawText
  */
 function processCsvText(rawText) {
+  prefetchedImagesMap = null;
+  currentCsvYenCount = 0;
+  currentExternalImageCount = 0;
+
   if (!rawText || !rawText.trim()) {
     loadedCards = [];
     currentTexErrors = [];
@@ -392,10 +436,14 @@ function processCsvText(rawText) {
   updateSummary();
   updateLargeFileWarning();
 
-  // TeX error check
-  currentTexErrors = validateCardsTex(cards, hasDetectedHeader);
+  const { externalUrls } = collectCardsImages(cards);
+  currentCsvYenCount = yenCount;
+  currentExternalImageCount = externalUrls.length;
+
+  // Synchronous TeX + Markdown image syntax check
+  currentTexErrors = validateCardsContent(cards, hasDetectedHeader, null);
   setAlerts({
-    info: yenCount > 0 ? { key: 'alert.yenReplaced', params: { count: yenCount } } : undefined,
+    infos: buildCsvInfos(currentCsvYenCount, currentExternalImageCount),
     warnings: currentTexErrors,
   });
 }
@@ -504,7 +552,22 @@ calibrationBtn.addEventListener('click', () => {
  * Re-renders pre-generation confirmation dialog items.
  */
 function renderConfirmDialogList() {
-  confirmDialogTitle.textContent = t('dialog.title', { count: currentTexErrors.length });
+  const hasTex = currentTexErrors.some((e) => e.kind !== 'image');
+  const hasImg = currentTexErrors.some((e) => e.kind === 'image');
+  let titleKey = 'dialog.title';
+  let descKey = 'dialog.description';
+  if (hasImg && hasTex) {
+    titleKey = 'dialog.mixedTitle';
+    descKey = 'dialog.mixedDescription';
+  } else if (hasImg) {
+    titleKey = 'dialog.imageTitle';
+    descKey = 'dialog.imageDescription';
+  }
+
+  confirmDialogTitle.textContent = t(titleKey, { count: currentTexErrors.length });
+  if (confirmDialogDesc) {
+    confirmDialogDesc.textContent = t(descKey);
+  }
   confirmDialogList.innerHTML = '';
 
   for (const err of currentTexErrors) {
@@ -561,8 +624,9 @@ function setControlsDisabled(disabled) {
 
 /**
  * Generates and downloads the PDF from loaded cards.
+ * @param {Map<string, any> | null} [resolvedImages=null]
  */
-async function generatePdf() {
+async function generatePdf(resolvedImages = null) {
   if (loadedCards.length === 0) return;
 
   const flip = flipSelect.value;
@@ -579,14 +643,19 @@ async function generatePdf() {
   progressContainer.hidden = false;
   progressBar.value = 0;
   progressBar.max = loadedCards.length * 2;
-  currentProgress = { done: 0, total: loadedCards.length * 2 };
-  progressText.textContent = t('progress.creating', currentProgress);
+  currentProgress = { key: 'progress.creating', done: 0, total: loadedCards.length * 2 };
+  progressText.textContent = t(currentProgress.key, currentProgress);
 
   try {
     const renderFaceWithYield = async (text, faceOpts) => {
       // Yield to the event loop between faces so progress bar updates smoothly
       await new Promise((resolve) => setTimeout(resolve, 0));
-      return renderFace(text, { format: 'png', errorNote: true, ...faceOpts });
+      return renderFace(text, {
+        format: 'png',
+        errorNote: true,
+        resolvedImages,
+        ...faceOpts,
+      });
     };
 
     const pdfBytes = await buildCardsPdf(loadedCards, renderFaceWithYield, {
@@ -600,8 +669,8 @@ async function generatePdf() {
       onProgress: (done, total) => {
         progressBar.max = total;
         progressBar.value = done;
-        currentProgress = { done, total };
-        progressText.textContent = t('progress.creating', currentProgress);
+        currentProgress = { key: 'progress.creating', done, total };
+        progressText.textContent = t(currentProgress.key, currentProgress);
       },
     });
 
@@ -618,15 +687,69 @@ async function generatePdf() {
   }
 }
 
-// Generate PDF
-generateBtn.addEventListener('click', () => {
+/**
+ * Handles Generate button click: prefetches images if present, checks all TeX & image errors,
+ * opens confirmation dialog if any issues exist, or generates PDF immediately.
+ */
+async function handleGenerateClick() {
   if (loadedCards.length === 0) return;
 
+  const { urls } = collectCardsImages(loadedCards);
+  if (urls.length === 0) {
+    prefetchedImagesMap = null;
+    if (currentTexErrors.length > 0) {
+      openConfirmDialog();
+    } else {
+      generatePdf(null);
+    }
+    return;
+  }
+
+  setControlsDisabled(true);
+  printNotice.hidden = true;
+  progressContainer.hidden = false;
+  progressBar.value = 0;
+  progressBar.max = urls.length;
+  currentProgress = { key: 'progress.fetchingImages', done: 0, total: urls.length };
+  progressText.textContent = t(currentProgress.key, currentProgress);
+
+  let resolvedMap;
+  try {
+    resolvedMap = await prefetchImages(urls, {
+      onProgress: (done, total) => {
+        progressBar.max = total;
+        progressBar.value = done;
+        currentProgress = { key: 'progress.fetchingImages', done, total };
+        progressText.textContent = t(currentProgress.key, currentProgress);
+      },
+    });
+  } catch (err) {
+    console.error('Image prefetch error:', err);
+    progressContainer.hidden = true;
+    setControlsDisabled(false);
+    setAlerts({ error: { key: 'alert.pdfFailed' } });
+    return;
+  }
+
+  prefetchedImagesMap = resolvedMap;
+  currentTexErrors = validateCardsContent(loadedCards, hasDetectedHeader, resolvedMap);
+  setAlerts({
+    infos: buildCsvInfos(currentCsvYenCount, currentExternalImageCount),
+    warnings: currentTexErrors,
+  });
+
   if (currentTexErrors.length > 0) {
+    progressContainer.hidden = true;
+    setControlsDisabled(false);
     openConfirmDialog();
   } else {
-    generatePdf();
+    await generatePdf(resolvedMap);
   }
+}
+
+// Generate PDF
+generateBtn.addEventListener('click', () => {
+  handleGenerateClick();
 });
 
 // Confirmation Dialog events
@@ -639,7 +762,7 @@ dialogCancelBtn.addEventListener('click', () => {
 dialogProceedBtn.addEventListener('click', () => {
   isProceedingWithGeneration = true;
   confirmDialog.close();
-  generatePdf();
+  generatePdf(prefetchedImagesMap);
 });
 
 confirmDialog.addEventListener('close', () => {
@@ -674,7 +797,7 @@ onLocaleChange(() => {
   }
 
   if (currentProgress && !progressContainer.hidden) {
-    progressText.textContent = t('progress.creating', currentProgress);
+    progressText.textContent = t(currentProgress.key || 'progress.creating', currentProgress);
   }
 });
 

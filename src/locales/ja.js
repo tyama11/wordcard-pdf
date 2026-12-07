@@ -5,7 +5,7 @@ export default {
   // Header
   'app.title': '単語カードPDFメーカー',
   'app.description': 'CSVファイルから両面印刷用の単語カードPDFを生成するWebツールです。',
-  'header.privacy': 'CSVはブラウザ内だけで処理され、どこにも送信されません',
+  'header.privacy': 'CSVはブラウザ内で処理されます（※画像URL指定時のみ画像を取得します）',
   'header.localeSelectAria': '言語を選択',
 
   // AI Guide
@@ -34,6 +34,8 @@ export default {
   'step1.helpLine2': '1行目のヘッダーは自動検出されます（<code>表|裏</code>、<code>front|back</code>、<code>問題|答え</code> など）。',
   'step1.helpLine3': '文字コードは <strong>UTF-8</strong>（BOM付き/なし）および <strong>Shift_JIS</strong> に対応しています（自動判定）。',
   'step1.helpLine4': 'セル内に改行やカンマを含む場合は、RFC 4180 規格に従いダブルクォートで囲んでください。',
+  'step1.helpLine5': 'セルに画像URL（<code>https://...</code>）のみを入力するとカード全面に画像を配置し、文字や数式と混在させる場合は <code>![](画像URL)</code> で画像を埋め込めます。',
+  'step1.helpLine6': '画像URLを指定した場合のみブラウザから画像を取得します。CORS制限により直接取得できない画像は、公開画像プロキシ（<code>wsrv.nl</code>）を経由して取得します。',
 
   // Summary
   'summary.cardCount': '{count}枚のカード（A4 {sheets}枚・両面）',
@@ -66,6 +68,7 @@ export default {
 
   // Progress
   'progress.creating': '{done} / {total} 面を作成中',
+  'progress.fetchingImages': '画像を読み込み中 ({done} / {total})',
 
   // Print Notice
   'printNotice.title': '印刷時の注意',
@@ -77,11 +80,13 @@ export default {
   'printNotice.borderless': '<strong>フチなし印刷</strong>: 「フチなし印刷」はOFFにしてください（拡大されて位置がずれます）。',
 
   // Cheatsheet
-  'cheatsheet.summary': '数式・化学式の書き方（TeX・mhchem記法チートシート）',
-  'cheatsheet.intro': 'セル内のテキストに以下の記法を埋め込むことで、数式や化学式をきれいに表示できます。',
+  'cheatsheet.summary': '数式・化学式・画像の書き方（TeX・mhchem・画像URLチートシート）',
+  'cheatsheet.intro': 'セル内のテキストに以下の記法を埋め込むことで、数式・化学式や画像をきれいに表示できます。',
   'cheatsheet.inlineMath': 'インライン数式: <code>$式$</code> または <code>\\(式\\)</code>',
   'cheatsheet.displayMath': '独立行数式（センタリング）: <code>$$式$$</code> または <code>\\[式\\]</code>',
   'cheatsheet.chemistry': '化学式・反応式: <code>\\ce{式}</code>（数式の外でもそのまま記述できます）',
+  'cheatsheet.imageStandalone': '画像のみ（カード全面）: セルに画像URL（<code>https://...</code>）のみを記述',
+  'cheatsheet.imageMixed': 'テキストと画像の混在: <code>![](https://...)</code>（文字数に合わせて自動縮小）',
   'cheatsheet.dollar': '通常のドル記号（半角）: <code>\\$</code>',
   'cheatsheet.thSyntax': '書き方（例）',
   'cheatsheet.thDescription': '説明',
@@ -93,12 +98,18 @@ export default {
   'cheatsheet.descReaction': '化学反応式',
   'cheatsheet.descIon': 'イオン電荷',
   'cheatsheet.descEquilibrium': '平衡反応の矢印',
+  'cheatsheet.descImageUrl': '画像単体でカード枠内に最大化表示',
+  'cheatsheet.descImageMd': 'テキストや数式と一緒に画像を表示',
   'cheatsheet.descDollar': '半角ドル記号の表示',
 
   // Confirm Dialog
   'dialog.defaultTitle': '数式の確認',
   'dialog.title': '数式の書き方に誤りが{count}件あります',
   'dialog.description': 'このまま作成すると、誤りのある部分は赤字で印刷され、カードの下に「⚠ 数式エラー」と表示されます。',
+  'dialog.imageTitle': '画像の読み込み・記法に問題が{count}件あります',
+  'dialog.imageDescription': 'このまま作成すると、読み込めない画像は赤字のURL等で印刷され、カードの下に「⚠ 画像エラー」と表示されます。',
+  'dialog.mixedTitle': '数式または画像に問題が{count}件あります',
+  'dialog.mixedDescription': 'このまま作成すると、問題のある箇所は赤字で印刷され、カードの下にエラー注記が表示されます。',
   'dialog.cancel': '戻って直す',
   'dialog.proceed': 'このまま作成する',
   'dialog.rowSide': '{row}行目・{side}：',
@@ -109,7 +120,10 @@ export default {
   'alert.pdfFailed': 'PDFの作成中にエラーが発生しました。',
   'alert.largeFile': 'カード数が1,000枚を超えているため（{count}枚）、PDF生成に数分かかる場合があります。ブラウザを閉じずにお待ちください。',
   'alert.yenReplaced': '円記号（¥）をバックスラッシュ（\\）として読み替えました：{count}か所',
+  'alert.externalImagesInfo': '外部の画像URLが{count}件含まれています。PDF作成時に画像を取得します（直接取得できない画像は公開プロキシ wsrv.nl を経由します）。',
   'alert.texWarningTitle': '数式記法エラー: {count}件の無効なTeX記法が含まれていますが、PDFはそのまま生成されます。',
+  'alert.imageWarningTitle': '画像エラー: {count}件の画像URLまたは記法に問題がありますが、PDFはそのまま生成できます。',
+  'alert.mixedWarningTitle': '数式・画像エラー: {count}件の問題が含まれていますが、PDFはそのまま生成できます。',
   'alert.texWarningItem': '{row}行目・{side}：{source} — {explanation}',
   'alert.moreItems': 'ほか{count}件',
 
@@ -141,4 +155,14 @@ export default {
   'tex.error.unknown': '数式の書き方に誤りがあります（{msg}）',
   'tex.errorNote': '⚠ 数式エラー：{error}{more}',
   'tex.moreErrors': ' ほか{count}件',
+
+  // Image errors
+  'image.error.unclosedSyntax': '画像の記法 ![](URL) の閉じかっこ ) が足りません',
+  'image.error.emptyUrl': '画像のURLが空です（![](https://...) のようにURLを指定してください）',
+  'image.error.unsupportedUrl': '対応していない画像URLです（https:// または http:// で始まるURLを指定してください）',
+  'image.error.notAnImage': '画像ファイルではありません（Webページではなく画像自体のURLを指定してください）',
+  'image.error.timeout': '画像の取得がタイムアウトしました（通信状況またはURLを確認してください）',
+  'image.error.invalidDataUrl': '画像データ（data:image/...）を読み込めませんでした',
+  'image.error.fetchFailed': '画像を取得できませんでした（URLのリンク切れやアクセス制限を確認してください）',
+  'image.errorNote': '⚠ 画像エラー：{error}{more}',
 };

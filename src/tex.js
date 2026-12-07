@@ -31,6 +31,12 @@ import '@mathjax/mathjax-newcm-font/js/svg/dynamic/symbols.js';
 import '@mathjax/mathjax-newcm-font/js/svg/dynamic/variants.js';
 import html2canvas from 'html2canvas-pro';
 import { splitTex } from './texsplit.js';
+import {
+  parseFaceContent,
+  extractFaceImageUrls,
+  getCachedImage,
+  prefetchImages,
+} from './image.js';
 import { CARD, facePadding } from './layout.js';
 import { t } from './i18n.js';
 
@@ -229,6 +235,29 @@ export function getTexErrorKeyAndParams(message) {
     return { key: 'tex.error.doubleScript' };
   }
 
+  // Image errors
+  if (msg === 'Image error: unclosed_syntax') {
+    return { key: 'image.error.unclosedSyntax' };
+  }
+  if (msg === 'Image error: empty_url') {
+    return { key: 'image.error.emptyUrl' };
+  }
+  if (msg === 'Image error: unsupported_url') {
+    return { key: 'image.error.unsupportedUrl' };
+  }
+  if (msg === 'Image error: not_an_image') {
+    return { key: 'image.error.notAnImage' };
+  }
+  if (msg === 'Image error: timeout') {
+    return { key: 'image.error.timeout' };
+  }
+  if (msg === 'Image error: invalid_data_url') {
+    return { key: 'image.error.invalidDataUrl' };
+  }
+  if (msg === 'Image error: fetch_failed') {
+    return { key: 'image.error.fetchFailed' };
+  }
+
   // Fallback
   return { key: 'tex.error.unknown', params: { msg } };
 }
@@ -289,6 +318,29 @@ export function explainTexError(message) {
     return '^ や _ が続けて使われています。{ } でまとめてください';
   }
 
+  // Image errors
+  if (msg === 'Image error: unclosed_syntax') {
+    return '画像の記法 ![](URL) の閉じかっこ ) が足りません';
+  }
+  if (msg === 'Image error: empty_url') {
+    return '画像のURLが空です（![](https://...) のようにURLを指定してください）';
+  }
+  if (msg === 'Image error: unsupported_url') {
+    return '対応していない画像URLです（https:// または http:// で始まるURLを指定してください）';
+  }
+  if (msg === 'Image error: not_an_image') {
+    return '画像ファイルではありません（Webページではなく画像自体のURLを指定してください）';
+  }
+  if (msg === 'Image error: timeout') {
+    return '画像の取得がタイムアウトしました（通信状況またはURLを確認してください）';
+  }
+  if (msg === 'Image error: invalid_data_url') {
+    return '画像データ（data:image/...）を読み込めませんでした';
+  }
+  if (msg === 'Image error: fetch_failed') {
+    return '画像を取得できませんでした（URLのリンク切れやアクセス制限を確認してください）';
+  }
+
   // Fallback -> 「数式の書き方に誤りがあります（<original>）」
   return `数式の書き方に誤りがあります（${msg}）`;
 }
@@ -296,12 +348,13 @@ export function explainTexError(message) {
 /**
  * Find TeX syntax errors in cell text.
  * Reuses the lazily created MathJax document.
+ * Ignores `$` inside image URLs or Markdown `![alt](url)` tokens.
  * @param {string} text
  * @returns {{source: string, message: string, ja: string}[]} Array of error details for each invalid math part
  */
 export function findTexErrors(text) {
   const errors = [];
-  const parts = splitTex(text);
+  const { parts } = parseFaceContent(text);
   const { html } = getMathJax();
 
   for (const p of parts) {
@@ -333,6 +386,70 @@ export function findTexErrors(text) {
       }
     }
   }
+  return errors;
+}
+
+/**
+ * Find all errors (TeX syntax, Markdown image syntax, and failed image fetches) in cell text.
+ * @param {string} text
+ * @param {Map<string, any> | null} [resolvedImages=null]
+ * @returns {Array<{ kind: 'tex' | 'image', source: string, message: string, ja: string }>}
+ */
+export function findFaceErrors(text, resolvedImages = null) {
+  const errors = [];
+  const { parts } = parseFaceContent(text);
+  const { html } = getMathJax();
+
+  for (const p of parts) {
+    if (p.type === 'error') {
+      errors.push({
+        kind: 'tex',
+        source: p.value,
+        message: p.message,
+        ja: explainTexError(p.message),
+      });
+    } else if (p.type === 'inline' || p.type === 'display') {
+      currentUndefinedCS = [];
+      try {
+        html.convert(p.value, { display: p.type === 'display', em: 16, ex: 8 });
+        for (const cs of currentUndefinedCS) {
+          const msg = `Undefined control sequence ${cs}`;
+          errors.push({
+            kind: 'tex',
+            source: p.value,
+            message: msg,
+            ja: explainTexError(msg),
+          });
+        }
+      } catch (err) {
+        const msg = err?.message || String(err);
+        errors.push({
+          kind: 'tex',
+          source: p.value,
+          message: msg,
+          ja: explainTexError(msg),
+        });
+      }
+    } else if (p.type === 'image-error') {
+      errors.push({
+        kind: 'image',
+        source: p.value,
+        message: p.message,
+        ja: explainTexError(p.message),
+      });
+    } else if (p.type === 'image' && resolvedImages) {
+      const res = resolvedImages.get(p.url);
+      if (res && !res.ok) {
+        errors.push({
+          kind: 'image',
+          source: p.raw,
+          message: res.message,
+          ja: explainTexError(res.message),
+        });
+      }
+    }
+  }
+
   return errors;
 }
 
@@ -377,17 +494,51 @@ function mathToHtml(tex, display) {
 }
 
 /**
- * Convert cell text with embedded TeX to HTML. Plain text is HTML-escaped with newlines
- * turned into `<br>`; math (`$..$`, `\(..\)`, `$$..$$`, `\[..\]`, bare `\ce{..}`) becomes
- * inline SVG (MathJax v4, fontCache 'none'). Invalid TeX is shown as red source text.
- * @param {string} text
+ * Render an image part to HTML (`<img>` when resolved or unprefetched, red fallback span when fetch failed).
+ * @param {{ url: string, alt: string, raw: string }} part
+ * @param {{ standalone: boolean, resolvedImages?: Map<string, any> | null }} opts
  * @returns {string}
  */
-export function toHtml(text) {
-  return splitTex(text)
+function imagePartToHtml(part, { standalone, resolvedImages = null }) {
+  const res = resolvedImages?.get(part.url) ?? getCachedImage(part.url);
+  if (res && !res.ok) {
+    const label = part.alt ? `[${part.alt}] (${part.url})` : part.raw;
+    return `<span style="color:${ERROR_COLOR}">${textToHtml(label)}</span>`;
+  }
+
+  const src = res && res.ok ? res.dataUrl : part.url;
+  const natAttrs =
+    res && res.ok
+      ? ` data-natural-w="${res.width}" data-natural-h="${res.height}"`
+      : '';
+  const modeAttr = standalone ? ' data-standalone="true"' : ' data-standalone="false"';
+  const baseStyle = standalone
+    ? 'display:block;margin:0 auto;max-width:100%;max-height:100%;width:auto;height:auto;'
+    : 'display:inline-block;vertical-align:middle;margin:0.15em 0.2em;max-width:100%;height:auto;';
+
+  return `<img class="wordcard-img" src="${escapeHtml(src)}" alt="${escapeHtml(part.alt)}"${natAttrs}${modeAttr} style="${baseStyle}">`;
+}
+
+/**
+ * Convert cell text with embedded TeX and images to HTML. Plain text is HTML-escaped with newlines
+ * turned into `<br>`; math (`$..$`, `\(..\)`, `$$..$$`, `\[..\]`, bare `\ce{..}`) becomes
+ * inline SVG (MathJax v4, fontCache 'none'); bare image URLs and `![alt](url)` become `<img>`.
+ * Invalid TeX or failed image tokens are shown as red source text.
+ * @param {string} text
+ * @param {{ resolvedImages?: Map<string, any> | null }} [opts]
+ * @returns {string}
+ */
+export function toHtml(text, { resolvedImages = null } = {}) {
+  const { standaloneImage, parts } = parseFaceContent(text);
+  return parts
     .map((p) => {
       if (p.type === 'text') return textToHtml(p.value);
-      if (p.type === 'error') return `<span style="color:${ERROR_COLOR}">${textToHtml(p.value)}</span>`;
+      if (p.type === 'error' || p.type === 'image-error') {
+        return `<span style="color:${ERROR_COLOR}">${textToHtml(p.value)}</span>`;
+      }
+      if (p.type === 'image') {
+        return imagePartToHtml(p, { standalone: standaloneImage, resolvedImages });
+      }
       return mathToHtml(p.value, p.type === 'display');
     })
     .join('');
@@ -402,7 +553,8 @@ export function toHtml(text) {
  *   errorNote?: boolean,
  *   holeSide?: 'left'|'right'|null,
  *   cardWidthMm?: number,
- *   cardHeightMm?: number
+ *   cardHeightMm?: number,
+ *   resolvedImages?: Map<string, any> | null
  * }} [opts]
  * @returns {{card: HTMLDivElement, box: HTMLDivElement, note: HTMLDivElement | null}}
  */
@@ -413,9 +565,17 @@ export function buildFace(
     holeSide = null,
     cardWidthMm = CARD.width,
     cardHeightMm = CARD.height,
+    resolvedImages = null,
   } = {}
 ) {
   const pad = facePadding(holeSide);
+  const { standaloneImage, parts } = parseFaceContent(text);
+  const hasResolvedStandaloneImage =
+    standaloneImage &&
+    parts.length === 1 &&
+    parts[0].type === 'image' &&
+    ((resolvedImages?.get(parts[0].url) ?? getCachedImage(parts[0].url))?.ok !== false);
+
   const card = document.createElement('div');
   card.className = 'wordcard-face';
   Object.assign(card.style, {
@@ -440,6 +600,9 @@ export function buildFace(
     flexDirection: 'column',
   });
   const box = document.createElement('div');
+  if (hasResolvedStandaloneImage) {
+    box.dataset.standaloneImage = 'true';
+  }
   Object.assign(box.style, {
     width: '100%',
     flex: '1 1 auto',
@@ -448,28 +611,36 @@ export function buildFace(
     flexDirection: 'column',
     // 'safe' keeps overflowing content start-aligned so scrollHeight reports the overflow.
     justifyContent: 'safe center',
+    alignItems: hasResolvedStandaloneImage ? 'center' : 'stretch',
     overflow: 'hidden',
   });
   const content = document.createElement('div');
   Object.assign(content.style, {
-    flex: 'none',
+    flex: hasResolvedStandaloneImage ? '1 1 auto' : 'none',
+    width: '100%',
+    height: hasResolvedStandaloneImage ? '100%' : 'auto',
+    display: hasResolvedStandaloneImage ? 'flex' : 'block',
+    alignItems: hasResolvedStandaloneImage ? 'center' : '',
+    justifyContent: hasResolvedStandaloneImage ? 'center' : '',
     textAlign: 'center',
     overflowWrap: 'anywhere',
     whiteSpace: 'normal',
   });
-  content.innerHTML = toHtml(text);
+  content.innerHTML = toHtml(text, { resolvedImages });
   box.appendChild(content);
   card.appendChild(box);
 
   let note = null;
   if (errorNote) {
-    const errors = findTexErrors(text);
+    const errors = findFaceErrors(text, resolvedImages);
     if (errors.length > 0) {
       note = document.createElement('div');
       note.className = 'wordcard-error-note';
-      const firstExp = explainTexErrorLocalized(errors[0].message);
+      const firstErr = errors[0];
+      const firstExp = explainTexErrorLocalized(firstErr.message);
       const more = errors.length > 1 ? t('tex.moreErrors', { count: errors.length - 1 }) : '';
-      note.textContent = t('tex.errorNote', { error: firstExp, more });
+      const noteKey = firstErr.kind === 'image' ? 'image.errorNote' : 'tex.errorNote';
+      note.textContent = t(noteKey, { error: firstExp, more });
       Object.assign(note.style, {
         flex: 'none',
         width: '100%',
@@ -505,6 +676,70 @@ export function buildFace(
 let lastFitInfo = null;
 
 /**
+ * Applies exact aspect-ratio-preserving pixel dimensions to `<img>` elements inside `box`.
+ * - For standalone image faces: fits maximally inside `box.clientWidth x box.clientHeight`.
+ * - For mixed text + image faces: scales proportionally with `fontSize` (up to `6 * fontSize` tall
+ *   and `75%` of `box.clientHeight`, within `box.clientWidth`) so binary-search `fitFace()`
+ *   jointly fits text, math, and images without distortion or overflow.
+ *
+ * @param {HTMLElement} box
+ * @param {number} fontSize
+ */
+function sizeImagesInBox(box, fontSize) {
+  const imgs = box.querySelectorAll('img.wordcard-img');
+  if (!imgs.length) return;
+
+  const availW = Math.max(1, box.clientWidth);
+  const availH = Math.max(1, box.clientHeight);
+  const isStandalone = box.dataset.standaloneImage === 'true';
+
+  for (const img of imgs) {
+    const natW = Number(img.dataset.naturalW) || img.naturalWidth || 300;
+    const natH = Number(img.dataset.naturalH) || img.naturalHeight || 150;
+    if (natW <= 0 || natH <= 0) continue;
+
+    if (isStandalone || img.dataset.standalone === 'true') {
+      const scale = Math.min(availW / natW, availH / natH);
+      img.style.width = `${Math.max(1, natW * scale)}px`;
+      img.style.height = `${Math.max(1, natH * scale)}px`;
+    } else {
+      const maxW = Math.max(16, availW - 4);
+      const maxH = Math.min(6 * fontSize, Math.max(20, availH * 0.75));
+      const scale = Math.min(maxW / natW, maxH / natH);
+      img.style.width = `${Math.max(1, natW * scale)}px`;
+      img.style.height = `${Math.max(1, natH * scale)}px`;
+    }
+  }
+}
+
+/**
+ * Waits for all `<img>` elements inside `root` to finish loading/decoding.
+ * @param {HTMLElement} root
+ */
+async function waitForImagesIn(root) {
+  const imgs = Array.from(root.querySelectorAll('img'));
+  if (imgs.length === 0) return;
+
+  await Promise.all(
+    imgs.map(async (img) => {
+      if (!img.complete) {
+        await new Promise((resolve) => {
+          img.addEventListener('load', resolve, { once: true });
+          img.addEventListener('error', resolve, { once: true });
+        });
+      }
+      if (typeof img.decode === 'function') {
+        try {
+          await img.decode();
+        } catch {
+          // Ignore decode errors on fallback/broken images
+        }
+      }
+    })
+  );
+}
+
+/**
  * Auto-fit: set the largest font size in [6, 48] px (0.5 px steps, binary search) on the
  * content box `box` such that it does not overflow (scrollWidth/scrollHeight <= clientWidth/
  * clientHeight). `box` must be attached to the document. If nothing fits, 6 px is used.
@@ -512,8 +747,25 @@ let lastFitInfo = null;
  * @returns {FitInfo}
  */
 export function fitFace(box) {
+  if (box.dataset.standaloneImage === 'true') {
+    box.style.fontSize = `${FIT_MAX_PX}px`;
+    sizeImagesInBox(box, FIT_MAX_PX);
+    return {
+      fontSize: FIT_MAX_PX,
+      fits: true,
+      scrollWidth: box.scrollWidth,
+      scrollHeight: box.scrollHeight,
+      clientWidth: box.clientWidth,
+      clientHeight: box.clientHeight,
+    };
+  }
+
+  const hasImages = box.querySelector('img.wordcard-img') !== null;
   const fitsAt = (size) => {
     box.style.fontSize = `${size}px`;
+    if (hasImages) {
+      sizeImagesInBox(box, size);
+    }
     return box.scrollWidth <= box.clientWidth && box.scrollHeight <= box.clientHeight;
   };
   const steps = Math.round((FIT_MAX_PX - FIT_MIN_PX) / FIT_STEP_PX);
@@ -526,6 +778,9 @@ export function fitFace(box) {
   }
   const fontSize = FIT_MIN_PX + Math.max(lo, 0) * FIT_STEP_PX;
   box.style.fontSize = `${fontSize}px`;
+  if (hasImages) {
+    sizeImagesInBox(box, fontSize);
+  }
   return {
     fontSize,
     fits: lo >= 0,
@@ -545,18 +800,21 @@ export function getLastFitInfo() {
 }
 
 /**
- * Render a card face to a PNG data URL: builds an off-screen element, auto-fits
- * the font size, waits for fonts, rasterizes with html2canvas-pro on a white background.
+ * Render a card face to a PNG data URL: resolves any uncached image URLs, builds an off-screen
+ * element, auto-fits the font and image sizes, waits for fonts & images, and rasterizes with
+ * html2canvas-pro on a white background.
  * The image is exactly round(cardWidthMm/25.4*dpi) x round(cardHeightMm/25.4*dpi) px (1075 x 650 at default 300 dpi).
  * After it resolves, getLastFitInfo() describes the chosen font size.
- * @param {string} text cell text (plain text with embedded TeX)
+ * @param {string} text cell text (plain text with embedded TeX and/or image URLs)
  * @param {{
  *   dpi?: number,
  *   format?: 'png'|'jpeg'|'jpg',
  *   errorNote?: boolean,
  *   holeSide?: 'left'|'right'|null,
  *   cardWidthMm?: number,
- *   cardHeightMm?: number
+ *   cardHeightMm?: number,
+ *   resolvedImages?: Map<string, any> | null,
+ *   imageFetchOpts?: Record<string, any>
  * }} [opts]
  * @returns {Promise<string>} PNG or JPEG data URL
  */
@@ -569,8 +827,25 @@ export async function renderFace(
     holeSide = null,
     cardWidthMm = CARD.width,
     cardHeightMm = CARD.height,
+    resolvedImages = null,
+    imageFetchOpts = undefined,
   } = {}
 ) {
+  let effectiveImages = resolvedImages;
+  const faceUrls = extractFaceImageUrls(text);
+  if (faceUrls.length > 0) {
+    const missing = faceUrls.filter(
+      (u) => !(effectiveImages && effectiveImages.has(u)) && !getCachedImage(u)
+    );
+    if (missing.length > 0) {
+      const fetched = await prefetchImages(missing, imageFetchOpts);
+      effectiveImages = new Map([
+        ...(effectiveImages ? effectiveImages.entries() : []),
+        ...fetched.entries(),
+      ]);
+    }
+  }
+
   const outW = Math.round((cardWidthMm / MM_PER_IN) * dpi);
   const outH = Math.round((cardHeightMm / MM_PER_IN) * dpi);
   const scale = dpi / CSS_DPI;
@@ -579,10 +854,12 @@ export async function renderFace(
     holeSide,
     cardWidthMm,
     cardHeightMm,
+    resolvedImages: effectiveImages,
   });
   document.body.appendChild(card);
   try {
     if (document.fonts && document.fonts.ready) await document.fonts.ready;
+    await waitForImagesIn(card);
     const fit = fitFace(box);
     const boxRect = box.getBoundingClientRect();
     const noteRect = note ? note.getBoundingClientRect() : null;

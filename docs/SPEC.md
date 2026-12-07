@@ -118,13 +118,16 @@ Section `#ai-guide` directly under the header (above Step 1) explains that a pho
 - Encoding: UTF-8 (with or without BOM). If decoding as UTF-8 yields U+FFFD, decode as Shift_JIS.
 - Quoted fields with commas and newlines are supported (RFC 4180). A newline inside a cell is a line break on the card.
 
-## Text / LaTeX
+## Text / LaTeX / Images
 
-Cell text is plain text with embedded TeX:
+Cell text is plain text with embedded TeX and optional image URLs:
 - `$...$` and `\(...\)` inline math; `$$...$$` and `\[...\]` display math.
 - `\ce{...}` (mhchem) outside math delimiters is also rendered as inline math (`\ce` works inside math too).
-- `\$` is a literal dollar sign.
-- Invalid TeX must not crash: render the raw source in red instead.
+- `\$` is a literal dollar sign; `\![` is a literal `![`.
+- **Standalone image cell**: If a trimmed cell consists solely of a single `https://...`, `http://...`, or `data:image/...` URL (or a single `![alt](URL)` with no other non-whitespace text), the image is scaled to fit maximally within the card's padded content box while preserving aspect ratio.
+- **Mixed text/math + image cell**: Markdown image syntax `![alt](URL)` (supporting balanced parentheses inside URLs and `<URL>` angle brackets) embeds inline/block images alongside text and TeX math; `fitFace()` scales both font size and image dimensions together so the combined content fits inside the card.
+- **Image fetching & CORS fallback**: `resolveImageUrl(url)` fetches directly from the browser first (`mode: 'cors', credentials: 'omit'`) and caches the decoded Data URL in memory. Only if direct fetch fails (e.g. CORS restriction) and the host is a public non-local domain, it falls back to the public CORS image proxy (`https://wsrv.nl/?url=...`).
+- Invalid TeX or failed/invalid image URLs must not crash: render the raw source in red and surface entries in the Step 1 warning banner and pre-generation confirmation dialog.
 Rendering: MathJax v4 (`@mathjax/src`) TeX input with the `mhchem` package, SVG output with `fontCache: 'none'`
 (each SVG self-contained) so it rasterizes reliably.
 
@@ -159,7 +162,8 @@ Rendering: MathJax v4 (`@mathjax/src`) TeX input with the `mhchem` package, SVG 
   - Locale messages defined in `src/locales/<locale>.js`.
 - `calibration-text.js`: `drawCalibrationInstructions(doc, pageNumber, flip)` draws the instruction text on the calibration sheet.
 - `ai-guide.js`: `export const AI_CSV_PROMPT` prompt text for instructing AI to convert photo of notes/vocabulary to CSV.
-- `tex.js` (browser): `export function toHtml(text) -> string` (HTML with inline SVG math),
+- `image.js`: `parseFaceContent(text)`, `findImageSyntaxErrors(text)`, `extractFaceImageUrls(text)`, `collectCardsImages(cards)`, `canUsePublicProxy(url)`, `buildProxyUrl(url)`, `resolveImageUrl(url, opts)`, `prefetchImages(urls, opts)`, `clearImageCache()`.
+- `tex.js` (browser): `export function toHtml(text, opts) -> string` (HTML with inline SVG math and `<img>`),
   `export async function renderFace(text, {dpi=300, holeSide=null, cardWidthMm, cardHeightMm}={}) -> Promise<string /* PNG data URL */>` (does auto-fit; `holeSide`: `'left'`|`'right'`|`null`, default `null`),
   `buildFace` also accepts options `holeSide` (`'left'`|`'right'`|`null`, default `null`), `cardWidthMm`, and `cardHeightMm`.
 - `pdf.js`: `export async function buildCardsPdf(cards, renderFace, opts) -> Promise<Uint8Array>`
