@@ -257,6 +257,18 @@ export function getTexErrorKeyAndParams(message) {
   if (msg === 'Image error: fetch_failed') {
     return { key: 'image.error.fetchFailed' };
   }
+  if (msg === 'Image error: zip_missing') {
+    return { key: 'image.error.zipMissing' };
+  }
+  if (msg === 'Image error: local_requires_zip') {
+    return { key: 'image.error.localRequiresZip' };
+  }
+  if (msg === 'Image error: unsupported_format') {
+    return { key: 'image.error.unsupportedFormat' };
+  }
+  if (msg === 'Image error: invalid_zip_image') {
+    return { key: 'image.error.invalidZipImage' };
+  }
 
   // Fallback
   return { key: 'tex.error.unknown', params: { msg } };
@@ -340,6 +352,18 @@ export function explainTexError(message) {
   if (msg === 'Image error: fetch_failed') {
     return '画像を取得できませんでした（URLのリンク切れやアクセス制限を確認してください）';
   }
+  if (msg === 'Image error: zip_missing') {
+    return 'ZIP内に該当する画像ファイルが見つかりません（ファイル名を確認してください）';
+  }
+  if (msg === 'Image error: local_requires_zip') {
+    return 'ローカルの画像ファイルを使う場合は、CSVと画像を1つのZIPファイルにまとめて読み込んでください';
+  }
+  if (msg === 'Image error: unsupported_format') {
+    return 'このブラウザでは非対応の画像形式（HEICなど）です。JPEGまたはPNGに変換してください';
+  }
+  if (msg === 'Image error: invalid_zip_image') {
+    return 'ZIP内の画像ファイルを読み込めませんでした（画像が破損していないか確認してください）';
+  }
 
   // Fallback -> 「数式の書き方に誤りがあります（<original>）」
   return `数式の書き方に誤りがあります（${msg}）`;
@@ -352,9 +376,9 @@ export function explainTexError(message) {
  * @param {string} text
  * @returns {{source: string, message: string, ja: string}[]} Array of error details for each invalid math part
  */
-export function findTexErrors(text) {
+export function findTexErrors(text, { zipIndex = null } = {}) {
   const errors = [];
-  const { parts } = parseFaceContent(text);
+  const { parts } = parseFaceContent(text, { zipIndex });
   const { html } = getMathJax();
 
   for (const p of parts) {
@@ -395,9 +419,9 @@ export function findTexErrors(text) {
  * @param {Map<string, any> | null} [resolvedImages=null]
  * @returns {Array<{ kind: 'tex' | 'image', source: string, message: string, ja: string }>}
  */
-export function findFaceErrors(text, resolvedImages = null) {
+export function findFaceErrors(text, resolvedImages = null, { zipIndex = null } = {}) {
   const errors = [];
-  const { parts } = parseFaceContent(text);
+  const { parts } = parseFaceContent(text, { zipIndex });
   const { html } = getMathJax();
 
   for (const p of parts) {
@@ -528,8 +552,8 @@ function imagePartToHtml(part, { standalone, resolvedImages = null }) {
  * @param {{ resolvedImages?: Map<string, any> | null }} [opts]
  * @returns {string}
  */
-export function toHtml(text, { resolvedImages = null } = {}) {
-  const { standaloneImage, parts } = parseFaceContent(text);
+export function toHtml(text, { resolvedImages = null, zipIndex = null } = {}) {
+  const { standaloneImage, parts } = parseFaceContent(text, { zipIndex });
   return parts
     .map((p) => {
       if (p.type === 'text') return textToHtml(p.value);
@@ -566,10 +590,11 @@ export function buildFace(
     cardWidthMm = CARD.width,
     cardHeightMm = CARD.height,
     resolvedImages = null,
+    zipIndex = null,
   } = {}
 ) {
   const pad = facePadding(holeSide);
-  const { standaloneImage, parts } = parseFaceContent(text);
+  const { standaloneImage, parts } = parseFaceContent(text, { zipIndex });
   const hasResolvedStandaloneImage =
     standaloneImage &&
     parts.length === 1 &&
@@ -626,13 +651,13 @@ export function buildFace(
     overflowWrap: 'anywhere',
     whiteSpace: 'normal',
   });
-  content.innerHTML = toHtml(text, { resolvedImages });
+  content.innerHTML = toHtml(text, { resolvedImages, zipIndex });
   box.appendChild(content);
   card.appendChild(box);
 
   let note = null;
   if (errorNote) {
-    const errors = findFaceErrors(text, resolvedImages);
+    const errors = findFaceErrors(text, resolvedImages, { zipIndex });
     if (errors.length > 0) {
       note = document.createElement('div');
       note.className = 'wordcard-error-note';
@@ -828,17 +853,21 @@ export async function renderFace(
     cardWidthMm = CARD.width,
     cardHeightMm = CARD.height,
     resolvedImages = null,
+    zipIndex = null,
     imageFetchOpts = undefined,
   } = {}
 ) {
   let effectiveImages = resolvedImages;
-  const faceUrls = extractFaceImageUrls(text);
+  const faceUrls = extractFaceImageUrls(text, { zipIndex });
   if (faceUrls.length > 0) {
     const missing = faceUrls.filter(
       (u) => !(effectiveImages && effectiveImages.has(u)) && !getCachedImage(u)
     );
     if (missing.length > 0) {
-      const fetched = await prefetchImages(missing, imageFetchOpts);
+      const fetched = await prefetchImages(missing, {
+        zipIndex,
+        ...imageFetchOpts,
+      });
       effectiveImages = new Map([
         ...(effectiveImages ? effectiveImages.entries() : []),
         ...fetched.entries(),
@@ -855,6 +884,7 @@ export async function renderFace(
     cardWidthMm,
     cardHeightMm,
     resolvedImages: effectiveImages,
+    zipIndex,
   });
   document.body.appendChild(card);
   try {
