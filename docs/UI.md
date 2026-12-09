@@ -53,11 +53,11 @@ Directly under the header and above Step 1:
 
 ---
 
-## 3. Step 1: CSVを選ぶ (Select CSV)
+## 3. Step 1: CSV（または写真入りZIP）を選ぶ (Select CSV or ZIP with Photos)
 
-- **Section Heading**: `Step 1: CSVを選ぶ`
+- **Section Heading**: `Step 1: CSV（または写真入りZIP）を選ぶ`
 - **Drag & Drop Zone and File Button**:
-  - Acceptable file types: `.csv`, `.tsv`, `.txt` (`accept=".csv,.tsv,.txt"`).
+  - Acceptable file types: `.csv`, `.tsv`, `.txt`, `.zip` (`accept=".csv,.tsv,.txt,.zip,application/zip"`).
   - Visual drop target with border highlighting on drag over.
   - File picker button (e.g., `ファイルを選択`).
 - **Post-Load Information**:

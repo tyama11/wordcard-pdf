@@ -66,9 +66,9 @@
     <main>
       <!-- Step 1 -->
       <section class="step-section" id="step-1">
-        <h2 data-i18n="step1.title">Step 1: CSVを選ぶ</h2>
-        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" data-i18n-attr="aria-label:step1.dropZoneAria" aria-label="CSVファイルを選択またはドロップ">
-          <input type="file" id="file-input" accept=".csv,.tsv,.txt" class="visually-hidden">
+        <h2 data-i18n="step1.title">Step 1: CSV（または写真入りZIP）を選ぶ</h2>
+        <div id="drop-zone" class="drop-zone" tabindex="0" role="button" data-i18n-attr="aria-label:step1.dropZoneAria" aria-label="CSVまたはZIPファイルを選択またはドロップ">
+          <input type="file" id="file-input" accept=".csv,.tsv,.txt,.zip,application/zip" class="visually-hidden">
           <p class="drop-zone-text" data-i18n="step1.dropZoneText">ここにファイルをドラッグ＆ドロップ、または</p>
           <button type="button" id="browse-btn" class="btn secondary-btn" data-i18n="step1.browse">ファイルを選択</button>
         </div>
@@ -93,6 +93,7 @@
               <li data-i18n-html="step1.helpLine2">1行目のヘッダーは自動検出されます（<code>表|裏</code>、<code>front|back</code>、<code>問題|答え</code> など）。</li>
               <li data-i18n-html="step1.helpLine3">文字コードは <strong>UTF-8</strong>（BOM付き/なし）および <strong>Shift_JIS</strong> に対応しています（自動判定）。</li>
               <li data-i18n-html="step1.helpLine4">セル内に改行やカンマを含む場合は、RFC 4180 規格に従いダブルクォートで囲んでください。</li>
+              <li data-i18n-html="step1.helpLineZip"><strong>写真を一緒に上げる（ZIP）</strong>: CSVと写真ファイルを1つの <code>.zip</code> にまとめて読み込むと、セルに写真名（例: <code>apple.jpg</code>）が入っている面にその写真が配置されます（文字と混在させる場合もそのまま写真名、または <code>![](apple.jpg)</code> と書けます）。</li>
               <li data-i18n-html="step1.helpLine5">セルに画像URL（<code>https://...</code>）のみを入力するとカード全面に画像を配置し、文字や数式と混在させる場合は <code>![](画像URL)</code> で画像を埋め込めます。</li>
               <li data-i18n-html="step1.helpLine6">画像URLを指定した場合のみブラウザから画像を取得します。CORS制限により直接取得できない画像は、公開画像プロキシ（<code>wsrv.nl</code>）を経由して取得します。</li>
             </ul>
@@ -198,6 +199,7 @@
             <li data-i18n-html="cheatsheet.inlineMath">インライン数式: <code>$式$</code> または <code>\(式\)</code></li>
             <li data-i18n-html="cheatsheet.displayMath">独立行数式（センタリング）: <code>$$式$$</code> または <code>\[式\]</code></li>
             <li data-i18n-html="cheatsheet.chemistry">化学式・反応式: <code>\ce{式}</code>（数式の外でもそのまま記述できます）</li>
+            <li data-i18n-html="cheatsheet.imageZip">ZIP同梱の写真: CSVと写真を <code>.zip</code> にまとめ、セルに写真名（<code>apple.jpg</code> など）を記述</li>
             <li data-i18n-html="cheatsheet.imageStandalone">画像のみ（カード全面）: セルに画像URL（<code>https://...</code>）のみを記述</li>
             <li data-i18n-html="cheatsheet.imageMixed">テキストと画像の混在: <code>![](https://...)</code>（文字数に合わせて自動縮小）</li>
             <li data-i18n-html="cheatsheet.dollar">通常のドル記号（半角）: <code>\$</code></li>
@@ -218,6 +220,7 @@
               <tr><td><code>\ce{2H2 + O2 -> 2H2O}</code></td><td data-i18n="cheatsheet.descReaction">化学反応式</td></tr>
               <tr><td><code>\ce{Fe^{3+}}</code></td><td data-i18n="cheatsheet.descIon">イオン電荷</td></tr>
               <tr><td><code>\ce{A &lt;=&gt; B}</code></td><td data-i18n="cheatsheet.descEquilibrium">平衡反応の矢印</td></tr>
+              <tr><td><code>apple.jpg</code></td><td data-i18n="cheatsheet.descImageZip">ZIPに一緒に入れた写真をカード面に表示（文字との混在も可）</td></tr>
               <tr><td><code>https://.../img.png</code></td><td data-i18n="cheatsheet.descImageUrl">画像単体でカード枠内に最大化表示</td></tr>
               <tr><td><code>りんご ![](https://...)</code></td><td data-i18n="cheatsheet.descImageMd">テキストや数式と一緒に画像を表示</td></tr>
               <tr><td><code>\$</code></td><td data-i18n="cheatsheet.descDollar">半角ドル記号の表示</td></tr>

@@ -1,7 +1,8 @@
 import './style.css';
 import { decodeBytes, parseCards, hasHeaderRow, pdfFilenameFor } from './csv.js';
 import { renderFace, findFaceErrors, explainTexErrorLocalized } from './tex.js';
-import { collectCardsImages, prefetchImages } from './image.js';
+import { collectCardsImages, prefetchImages, clearImageCache } from './image.js';
+import { isZipFile, extractZipPackage, ZipPackageError } from './zip.js';
 import { normalizeInput } from './texsplit.js';
 import { buildCardsPdf, buildCalibrationPdf } from './pdf.js';
 import {
@@ -45,6 +46,7 @@ let loadedCards = [];
 let hasDetectedHeader = false;
 let loadedFileName = '';
 let currentTexErrors = [];
+let currentZipIndex = null;
 let prefetchedImagesMap = null;
 let isProceedingWithGeneration = false;
 let currentAlerts = null;
@@ -326,7 +328,7 @@ function setAlerts(alerts) {
  * @param {Map<string, any> | null} [resolvedImages=null]
  * @returns {Array<{kind: 'tex' | 'image', row: number, sideKey: string, side: string, source: string, message: string, ja: string}>}
  */
-function validateCardsContent(cards, hasHeader, resolvedImages = null) {
+function validateCardsContent(cards, hasHeader, resolvedImages = null, zipIndex = null) {
   const entries = [];
   const rowOffset = hasHeader ? 2 : 1;
 
@@ -335,7 +337,7 @@ function validateCardsContent(cards, hasHeader, resolvedImages = null) {
     const row = i + rowOffset;
 
     // Check front
-    const frontErrors = findFaceErrors(card.front, resolvedImages);
+    const frontErrors = findFaceErrors(card.front, resolvedImages, { zipIndex });
     for (const err of frontErrors) {
       entries.push({
         kind: err.kind,
@@ -349,7 +351,7 @@ function validateCardsContent(cards, hasHeader, resolvedImages = null) {
     }
 
     // Check back
-    const backErrors = findFaceErrors(card.back, resolvedImages);
+    const backErrors = findFaceErrors(card.back, resolvedImages, { zipIndex });
     for (const err of backErrors) {
       entries.push({
         kind: err.kind,
@@ -367,15 +369,22 @@ function validateCardsContent(cards, hasHeader, resolvedImages = null) {
 }
 
 /**
- * Builds the list of informational alert items for the current CSV.
+ * Builds the list of informational alert items for the current CSV / ZIP package.
  * @param {number} yenCount
  * @param {number} externalImageCount
+ * @param {{ used: number, total: number } | null} zipImageStats
  * @returns {Array<{ key: string, params: Record<string, any> }>}
  */
-function buildCsvInfos(yenCount, externalImageCount) {
+function buildCsvInfos(yenCount, externalImageCount, zipImageStats = null) {
   const infos = [];
   if (yenCount > 0) {
     infos.push({ key: 'alert.yenReplaced', params: { count: yenCount } });
+  }
+  if (zipImageStats && zipImageStats.used > 0) {
+    infos.push({
+      key: 'alert.zipImagesInfo',
+      params: { used: zipImageStats.used, total: zipImageStats.total },
+    });
   }
   if (externalImageCount > 0) {
     infos.push({ key: 'alert.externalImagesInfo', params: { count: externalImageCount } });
@@ -385,15 +394,19 @@ function buildCsvInfos(yenCount, externalImageCount) {
 
 let currentCsvYenCount = 0;
 let currentExternalImageCount = 0;
+let currentZipImageStats = null;
 
 /**
- * Handles raw CSV / TSV text processing.
+ * Handles raw CSV / TSV text processing (with optional bundled ZIP image index).
  * @param {string} rawText
+ * @param {{ zipIndex?: any, zipTotalImages?: number }} [opts]
  */
-function processCsvText(rawText) {
+function processCsvText(rawText, { zipIndex = null, zipTotalImages = 0 } = {}) {
   prefetchedImagesMap = null;
+  currentZipIndex = zipIndex;
   currentCsvYenCount = 0;
   currentExternalImageCount = 0;
+  currentZipImageStats = null;
 
   if (!rawText || !rawText.trim()) {
     loadedCards = [];
@@ -436,37 +449,71 @@ function processCsvText(rawText) {
   updateSummary();
   updateLargeFileWarning();
 
-  const { externalUrls } = collectCardsImages(cards);
+  const { externalUrls, zipUrls } = collectCardsImages(cards, { zipIndex });
   currentCsvYenCount = yenCount;
   currentExternalImageCount = externalUrls.length;
+  currentZipImageStats = zipIndex
+    ? { used: zipUrls.length, total: zipTotalImages }
+    : null;
 
-  // Synchronous TeX + Markdown image syntax check
-  currentTexErrors = validateCardsContent(cards, hasDetectedHeader, null);
+  // Synchronous TeX + Markdown image + ZIP filename existence check
+  currentTexErrors = validateCardsContent(cards, hasDetectedHeader, null, zipIndex);
   setAlerts({
-    infos: buildCsvInfos(currentCsvYenCount, currentExternalImageCount),
+    infos: buildCsvInfos(currentCsvYenCount, currentExternalImageCount, currentZipImageStats),
     warnings: currentTexErrors,
   });
 }
 
 /**
- * Handles file reading and decoding.
+ * Maps a ZipPackageError code to an alert translation key.
+ * @param {string} code
+ * @returns {string}
+ */
+function zipErrorAlertKey(code) {
+  if (code === 'no_csv_in_zip') return 'alert.zipNoCsv';
+  if (code === 'encrypted_zip') return 'alert.zipEncrypted';
+  if (code === 'unsupported_compression') return 'alert.zipUnsupported';
+  return 'alert.zipInvalid';
+}
+
+/**
+ * Handles file reading and decoding (standalone CSV/TSV/TXT or ZIP containing CSV + photos).
  * @param {File} file
  */
 async function handleFile(file) {
   if (!file) return;
 
+  clearImageCache();
+  currentZipIndex = null;
+
   try {
     const buffer = await file.arrayBuffer();
     const bytes = new Uint8Array(buffer);
-    const text = decodeBytes(bytes);
     loadedFileName = file.name;
-    processCsvText(text);
+
+    if (isZipFile(file, bytes)) {
+      const pkg = await extractZipPackage(bytes);
+      processCsvText(pkg.csvText, {
+        zipIndex: pkg.zipIndex,
+        zipTotalImages: pkg.imageCount,
+      });
+    } else {
+      const text = decodeBytes(bytes);
+      processCsvText(text);
+    }
   } catch (err) {
     console.error('File reading failed:', err);
     loadedCards = [];
+    currentTexErrors = [];
+    currentZipIndex = null;
     generateBtn.disabled = true;
     summaryContainer.hidden = true;
-    setAlerts({ error: { key: 'alert.readFailed' } });
+    largeFileWarning.hidden = true;
+    if (err instanceof ZipPackageError) {
+      setAlerts({ error: { key: zipErrorAlertKey(err.code) } });
+    } else {
+      setAlerts({ error: { key: 'alert.readFailed' } });
+    }
   }
 }
 
@@ -654,6 +701,7 @@ async function generatePdf(resolvedImages = null) {
         format: 'png',
         errorNote: true,
         resolvedImages,
+        zipIndex: currentZipIndex,
         ...faceOpts,
       });
     };
@@ -694,7 +742,7 @@ async function generatePdf(resolvedImages = null) {
 async function handleGenerateClick() {
   if (loadedCards.length === 0) return;
 
-  const { urls } = collectCardsImages(loadedCards);
+  const { urls } = collectCardsImages(loadedCards, { zipIndex: currentZipIndex });
   if (urls.length === 0) {
     prefetchedImagesMap = null;
     if (currentTexErrors.length > 0) {
@@ -716,6 +764,7 @@ async function handleGenerateClick() {
   let resolvedMap;
   try {
     resolvedMap = await prefetchImages(urls, {
+      zipIndex: currentZipIndex,
       onProgress: (done, total) => {
         progressBar.max = total;
         progressBar.value = done;
@@ -732,9 +781,18 @@ async function handleGenerateClick() {
   }
 
   prefetchedImagesMap = resolvedMap;
-  currentTexErrors = validateCardsContent(loadedCards, hasDetectedHeader, resolvedMap);
+  currentTexErrors = validateCardsContent(
+    loadedCards,
+    hasDetectedHeader,
+    resolvedMap,
+    currentZipIndex
+  );
   setAlerts({
-    infos: buildCsvInfos(currentCsvYenCount, currentExternalImageCount),
+    infos: buildCsvInfos(
+      currentCsvYenCount,
+      currentExternalImageCount,
+      currentZipImageStats
+    ),
     warnings: currentTexErrors,
   });
 

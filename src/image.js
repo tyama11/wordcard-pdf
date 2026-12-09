@@ -58,12 +58,38 @@ export function isHttpUrl(str) {
 }
 
 /**
+ * Checks if a string is an internal `zip://...` virtual image URL.
+ * @param {string} str
+ * @returns {boolean}
+ */
+export function isZipImageUrl(str) {
+  if (typeof str !== 'string') return false;
+  const s = str.trim();
+  return /^zip:\/\/\S+$/i.test(s);
+}
+
+/**
  * Checks if a URL string has a supported image URL scheme (`http:`, `https:`, or `data:image/`).
  * @param {string} str
  * @returns {boolean}
  */
 export function isSupportedImageUrl(str) {
   return isHttpUrl(str) || isDataImageUrl(str);
+}
+
+/**
+ * Checks if a trimmed single-token cell looks like a bare local image filename/path
+ * (e.g. `apple.jpg`, `photos/diagram.png`, `IMG_001.HEIC`) rather than ordinary prose or a URL.
+ * @param {string} str
+ * @returns {boolean}
+ */
+export function looksLikeLocalImageFilename(str) {
+  if (typeof str !== 'string') return false;
+  const s = str.trim();
+  if (!s || /\s/.test(s)) return false;
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/i.test(s)) return false;
+  if (s.startsWith('.')) return false; // Exclude bare extension words like `.png`
+  return /^[^\s、。，．！？!?]+\.(?:png|jpe?g|webp|gif|svg|bmp|avif|heic|heif)$/i.test(s);
 }
 
 /**
@@ -130,13 +156,14 @@ export function buildProxyUrl(urlStr) {
  *
  * @param {string} s
  * @param {number} start
+ * @param {any} [zipIndex=null]
  * @returns {
  *   | { kind: 'image', alt: string, url: string, raw: string, nextIndex: number }
  *   | { kind: 'error', raw: string, message: string, nextIndex: number }
  *   | null
  * }
  */
-function parseMarkdownImageAt(s, start) {
+function parseMarkdownImageAt(s, start, zipIndex = null) {
   // 1. Find matching ']' for alt text
   let i = start + 2;
   let alt = '';
@@ -264,7 +291,18 @@ function parseMarkdownImageAt(s, start) {
     };
   }
 
-  if (!isSupportedImageUrl(url)) {
+  if (isSupportedImageUrl(url) || isZipImageUrl(url)) {
+    return {
+      kind: 'image',
+      alt,
+      url,
+      raw,
+      nextIndex,
+    };
+  }
+
+  // Has an explicit URI scheme (e.g. javascript:, ftp:, file:) -> unsupported scheme
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(url)) {
     return {
       kind: 'error',
       raw,
@@ -273,32 +311,59 @@ function parseMarkdownImageAt(s, start) {
     };
   }
 
+  // Relative / local image filename inside `![alt](photo.jpg)`
+  if (zipIndex && typeof zipIndex.lookup === 'function') {
+    const entry = zipIndex.lookup(url);
+    if (entry) {
+      return {
+        kind: 'image',
+        alt: alt || entry.displayName,
+        url: entry.zipUrl,
+        raw,
+        nextIndex,
+      };
+    }
+    return {
+      kind: 'error',
+      raw,
+      message: 'Image error: zip_missing',
+      nextIndex,
+    };
+  }
+
   return {
-    kind: 'image',
-    alt,
-    url,
+    kind: 'error',
     raw,
+    message: 'Image error: local_requires_zip',
     nextIndex,
   };
 }
 
 /**
  * Splits a plain-text segment (already outside TeX math delimiters) into
- * text, image (`![alt](url)`), and image syntax error parts.
+ * text, image (`![alt](url)` or bare ZIP photo filenames), and image syntax error parts.
  * Escaped `\![` becomes literal `![`.
  *
  * @param {string} segment
+ * @param {any} [zipIndex=null]
  * @returns {Array<
  *   | { type: 'text', value: string }
  *   | { type: 'image', url: string, alt: string, raw: string }
  *   | { type: 'image-error', value: string, message: string }
  * >}
  */
-function splitImagesInText(segment) {
+function splitImagesInText(segment, zipIndex = null) {
   const out = [];
   let buf = '';
   const flush = () => {
-    if (buf) out.push({ type: 'text', value: buf });
+    if (!buf) return;
+    if (zipIndex && typeof zipIndex.splitTextByKnownFilenames === 'function') {
+      for (const part of zipIndex.splitTextByKnownFilenames(buf)) {
+        out.push(part);
+      }
+    } else {
+      out.push({ type: 'text', value: buf });
+    }
     buf = '';
   };
 
@@ -310,7 +375,7 @@ function splitImagesInText(segment) {
       continue;
     }
     if (segment.startsWith('![', i)) {
-      const parsed = parseMarkdownImageAt(segment, i);
+      const parsed = parseMarkdownImageAt(segment, i, zipIndex);
       if (parsed) {
         flush();
         if (parsed.kind === 'image') {
@@ -346,6 +411,7 @@ function splitImagesInText(segment) {
  * Even cleaner: scan left-to-right once for both TeX delimiters and Markdown images!
  *
  * @param {string} text
+ * @param {{ zipIndex?: any }} [opts]
  * @returns {{
  *   standaloneImage: boolean,
  *   parts: Array<
@@ -357,18 +423,50 @@ function splitImagesInText(segment) {
  *   >
  * }}
  */
-export function parseFaceContent(text) {
+export function parseFaceContent(text, { zipIndex = null } = {}) {
   const s = String(text ?? '');
   const trimmed = s.trim();
   if (!trimmed) {
     return { standaloneImage: false, parts: [] };
   }
 
-  // 1. Bare image URL cell (entire cell is a single supported image URL)
-  if (!/\s/.test(trimmed) && isSupportedImageUrl(trimmed)) {
+  // 1a. Bare image URL cell (entire cell is a single supported HTTP(S)/data/zip image URL)
+  if (!/\s/.test(trimmed) && (isSupportedImageUrl(trimmed) || isZipImageUrl(trimmed))) {
     return {
       standaloneImage: true,
       parts: [{ type: 'image', url: trimmed, alt: '', raw: trimmed }],
+    };
+  }
+
+  // 1b. Single-line photo filename matching an entry in the uploaded ZIP (supports spaces in filename)
+  if (zipIndex && typeof zipIndex.lookup === 'function' && !/[\r\n]/.test(trimmed)) {
+    const zipEntry = zipIndex.lookup(trimmed);
+    if (zipEntry) {
+      return {
+        standaloneImage: true,
+        parts: [
+          {
+            type: 'image',
+            url: zipEntry.zipUrl,
+            alt: zipEntry.displayName,
+            raw: trimmed,
+          },
+        ],
+      };
+    }
+  }
+
+  // 1c. Bare local image filename that wasn't found in ZIP (or uploaded as standalone CSV without ZIP)
+  if (looksLikeLocalImageFilename(trimmed)) {
+    return {
+      standaloneImage: false,
+      parts: [
+        {
+          type: 'image-error',
+          value: trimmed,
+          message: zipIndex ? 'Image error: zip_missing' : 'Image error: local_requires_zip',
+        },
+      ],
     };
   }
 
@@ -484,7 +582,7 @@ export function parseFaceContent(text) {
     }
 
     if (s.startsWith('![', idx)) {
-      const parsed = parseMarkdownImageAt(s, idx);
+      const parsed = parseMarkdownImageAt(s, idx, zipIndex);
       if (parsed) {
         const id = masked.length;
         const placeholder = `\u0000IMGTOK_${id}\u0000`;
@@ -540,7 +638,7 @@ export function parseFaceContent(text) {
     PLACEHOLDER_RE.lastIndex = 0;
     while ((m = PLACEHOLDER_RE.exec(tp.value)) !== null) {
       if (m.index > last) {
-        for (const sub of splitImagesInText(tp.value.slice(last, m.index))) {
+        for (const sub of splitImagesInText(tp.value.slice(last, m.index), zipIndex)) {
           if (sub.type === 'text') pushText(sub.value);
           else parts.push(sub);
         }
@@ -565,7 +663,7 @@ export function parseFaceContent(text) {
       last = m.index + m[0].length;
     }
     if (last < tp.value.length) {
-      for (const sub of splitImagesInText(tp.value.slice(last))) {
+      for (const sub of splitImagesInText(tp.value.slice(last), zipIndex)) {
         if (sub.type === 'text') pushText(sub.value);
         else parts.push(sub);
       }
@@ -588,13 +686,14 @@ export function parseFaceContent(text) {
 
 /**
  * Finds synchronous image syntax errors (`![alt](...)` with unclosed parens, empty URL,
- * or unsupported URL scheme) in cell text.
+ * unsupported URL scheme, or missing local ZIP image) in cell text.
  *
  * @param {string} text
+ * @param {{ zipIndex?: any }} [opts]
  * @returns {Array<{ source: string, message: string }>}
  */
-export function findImageSyntaxErrors(text) {
-  const { parts } = parseFaceContent(text);
+export function findImageSyntaxErrors(text, opts = {}) {
+  const { parts } = parseFaceContent(text, opts);
   const errors = [];
   for (const p of parts) {
     if (p.type === 'image-error') {
@@ -608,13 +707,14 @@ export function findImageSyntaxErrors(text) {
 }
 
 /**
- * Extracts all valid image URLs referenced in a cell text.
+ * Extracts all valid image URLs (HTTP(S), data:image, or `zip://...`) referenced in a cell text.
  *
  * @param {string} text
+ * @param {{ zipIndex?: any }} [opts]
  * @returns {string[]}
  */
-export function extractFaceImageUrls(text) {
-  const { parts } = parseFaceContent(text);
+export function extractFaceImageUrls(text, opts = {}) {
+  const { parts } = parseFaceContent(text, opts);
   const urls = [];
   for (const p of parts) {
     if (p.type === 'image') {
@@ -625,18 +725,21 @@ export function extractFaceImageUrls(text) {
 }
 
 /**
- * Collects unique image URLs (and whether any external HTTP/HTTPS image URLs exist) across all cards.
+ * Collects unique image URLs (external HTTP/HTTPS URLs and internal `zip://` URLs) across all cards.
  *
  * @param {Array<{ front: string, back: string }>} cards
+ * @param {{ zipIndex?: any }} [opts]
  * @returns {{
  *   urls: string[],
  *   externalUrls: string[],
+ *   zipUrls: string[],
  *   occurrences: Array<{ rowOffsetIndex: number, side: 'front' | 'back', sideKey: string, url: string }>
  * }}
  */
-export function collectCardsImages(cards) {
+export function collectCardsImages(cards, opts = {}) {
   const seen = new Set();
   const externalSeen = new Set();
+  const zipSeen = new Set();
   const occurrences = [];
 
   for (let i = 0; i < (cards?.length || 0); i++) {
@@ -645,11 +748,13 @@ export function collectCardsImages(cards) {
       ['front', 'csv.sideFront'],
       ['back', 'csv.sideBack'],
     ]) {
-      const urls = extractFaceImageUrls(card[side]);
+      const urls = extractFaceImageUrls(card[side], opts);
       for (const url of urls) {
         seen.add(url);
         if (isHttpUrl(url)) {
           externalSeen.add(url);
+        } else if (isZipImageUrl(url)) {
+          zipSeen.add(url);
         }
         occurrences.push({
           rowOffsetIndex: i,
@@ -664,6 +769,7 @@ export function collectCardsImages(cards) {
   return {
     urls: Array.from(seen),
     externalUrls: Array.from(externalSeen),
+    zipUrls: Array.from(zipSeen),
     occurrences,
   };
 }
@@ -899,6 +1005,7 @@ export async function resolveImageUrl(url, opts = {}) {
     fetchImpl = typeof fetch === 'function' ? fetch.bind(globalThis) : null,
     decodeImpl = defaultDecodeImage,
     proxyBuilder = buildProxyUrl,
+    zipIndex = null,
     useCache = true,
     timeoutMs = DEFAULT_FETCH_TIMEOUT_MS,
     maxDimension = MAX_RASTER_DIMENSION_PX,
@@ -906,6 +1013,48 @@ export async function resolveImageUrl(url, opts = {}) {
 
   if (useCache && resolvedImageCache.has(url)) {
     return resolvedImageCache.get(url);
+  }
+
+  if (isZipImageUrl(url)) {
+    const entry = zipIndex?.getByZipUrl?.(url);
+    if (!entry) {
+      return {
+        ok: false,
+        url,
+        code: 'zip_missing',
+        message: 'Image error: zip_missing',
+      };
+    }
+    try {
+      const rawBytes = await entry.extractBytes();
+      if (!rawBytes || rawBytes.length === 0) {
+        throw new Error('Empty ZIP image entry');
+      }
+      const fallbackMime = entry.mime || sniffImageMime(rawBytes.subarray(0, 16));
+      const blob = new Blob([rawBytes], { type: fallbackMime });
+      const rawDataUrl = await blobToDataUrl(blob, fallbackMime);
+      const decoded = await decodeImpl(rawDataUrl, { maxDimension });
+      const result = {
+        ok: true,
+        url,
+        dataUrl: decoded.dataUrl,
+        width: decoded.width,
+        height: decoded.height,
+        viaProxy: false,
+      };
+      if (useCache) resolvedImageCache.set(url, result);
+      return result;
+    } catch {
+      const isHeic = entry.ext === '.heic' || entry.ext === '.heif';
+      return {
+        ok: false,
+        url,
+        code: isHeic ? 'unsupported_format' : 'invalid_zip_image',
+        message: isHeic
+          ? 'Image error: unsupported_format'
+          : 'Image error: invalid_zip_image',
+      };
+    }
   }
 
   if (isDataImageUrl(url)) {

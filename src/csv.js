@@ -84,7 +84,7 @@ export function hasHeaderRow(rawText) {
  * @returns {string} PDF file name, e.g. "english.pdf".
  */
 export function pdfFilenameFor(csvName) {
-  const base = String(csvName ?? '').trim().replace(/\.(csv|tsv|txt)$/i, '');
+  const base = String(csvName ?? '').trim().replace(/\.(csv|tsv|txt|zip)$/i, '');
   return `${base || 'wordcards'}.pdf`;
 }
 
