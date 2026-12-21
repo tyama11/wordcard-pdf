@@ -77,6 +77,8 @@ describe('settings module', () => {
         cropMarks: null,
         hole: null,
         holeGuide: null,
+        cheatsheetColumns: null,
+        cheatsheetRedSheet: null,
       });
     });
 
@@ -88,6 +90,8 @@ describe('settings module', () => {
       mockStore[STORAGE_KEYS.cropMarks] = 'false';
       mockStore[STORAGE_KEYS.hole] = 'false';
       mockStore[STORAGE_KEYS.holeGuide] = 'all';
+      mockStore[STORAGE_KEYS.cheatsheetColumns] = '1';
+      mockStore[STORAGE_KEYS.cheatsheetRedSheet] = 'true';
 
       const settings = readSettings();
       expect(settings).toEqual({
@@ -98,6 +102,8 @@ describe('settings module', () => {
         cropMarks: false,
         hole: false,
         holeGuide: 'all',
+        cheatsheetColumns: 1,
+        cheatsheetRedSheet: true,
       });
     });
 
@@ -181,8 +187,22 @@ describe('settings module', () => {
         cropMarks: null,
         hole: null,
         holeGuide: null,
+        cheatsheetColumns: null,
+        cheatsheetRedSheet: null,
       });
       expect(warnSpy).toHaveBeenCalledWith('localStorage is unavailable:', expect.any(Error));
+    });
+
+    it('validates cheatsheetColumns and cheatsheetRedSheet options', () => {
+      mockStore[STORAGE_KEYS.cheatsheetColumns] = '2';
+      mockStore[STORAGE_KEYS.cheatsheetRedSheet] = 'false';
+      expect(readSettings().cheatsheetColumns).toBe(2);
+      expect(readSettings().cheatsheetRedSheet).toBe(false);
+
+      mockStore[STORAGE_KEYS.cheatsheetColumns] = '3';
+      mockStore[STORAGE_KEYS.cheatsheetRedSheet] = 'yes';
+      expect(readSettings().cheatsheetColumns).toBe(null);
+      expect(readSettings().cheatsheetRedSheet).toBe(null);
     });
   });
 
@@ -196,6 +216,8 @@ describe('settings module', () => {
         cropMarks: false,
         hole: true,
         holeGuide: 'none',
+        cheatsheetColumns: 1,
+        cheatsheetRedSheet: true,
       });
 
       expect(mockStore[STORAGE_KEYS.cardsPerSheet]).toBe('18');
@@ -205,6 +227,8 @@ describe('settings module', () => {
       expect(mockStore[STORAGE_KEYS.cropMarks]).toBe('false');
       expect(mockStore[STORAGE_KEYS.hole]).toBe('true');
       expect(mockStore[STORAGE_KEYS.holeGuide]).toBe('none');
+      expect(mockStore[STORAGE_KEYS.cheatsheetColumns]).toBe('1');
+      expect(mockStore[STORAGE_KEYS.cheatsheetRedSheet]).toBe('true');
     });
 
     it('handles partial updates without touching other keys', () => {

@@ -49,7 +49,7 @@
 
     <section id="ai-guide" class="ai-guide">
       <h2 class="ai-guide-heading" data-i18n="ai.heading">単語帳やノートの写真から、AIでCSVを作れます</h2>
-      <p class="ai-guide-body" data-i18n="ai.body">写真と下の依頼文をAIチャットに渡し、返ってきた内容を .csv で保存して Step 1 で読み込んでください。</p>
+      <p class="ai-guide-body" data-i18n="ai.body">写真や資料と下の依頼文をAIチャットに渡し、返ってきた内容を .csv で保存して（写真も載せる場合はZIPにまとめて）Step 1 で読み込んでください。</p>
       <div class="ai-guide-actions">
         <button type="button" id="ai-prompt-copy" class="btn secondary-btn" data-i18n="ai.copy">依頼文をコピー</button>
         <span id="ai-copy-status" class="ai-copy-status" role="status" aria-live="polite"></span>
@@ -173,6 +173,28 @@
       <section class="step-section" id="step-3">
         <h2 data-i18n="step3.title">Step 3: PDFを作る</h2>
         <button type="button" id="generate-btn" class="btn primary-btn" disabled data-i18n="step3.generate">PDFを作成してダウンロード</button>
+
+        <div class="cheatsheet-panel" id="cheatsheet-panel">
+          <h3 data-i18n="step3.cheatsheetTitle">チートシートPDFを作る（A4一覧表）</h3>
+          <p class="help-text" data-i18n="step3.cheatsheetDesc">読み込んだデータを表・裏の一覧表にまとめてA4片面PDFでダウンロードできます。</p>
+          <div class="cheatsheet-options">
+            <div class="form-group">
+              <label for="cheatsheet-columns" data-i18n="cheatsheetPdf.columnsLabel">段組レイアウト</label>
+              <select id="cheatsheet-columns">
+                <option value="2" selected data-i18n="cheatsheetPdf.columns2">2段組（コンパクト・たくさん収める）</option>
+                <option value="1" data-i18n="cheatsheetPdf.columns1">1段組（ゆったり・長文や数式向け）</option>
+              </select>
+            </div>
+            <div class="form-group checkbox-group">
+              <label class="checkbox-label">
+                <input type="checkbox" id="cheatsheet-red-sheet">
+                <span data-i18n="cheatsheetPdf.redSheet">赤シート対応モード（裏面の文字を赤色にする）</span>
+              </label>
+              <p class="help-text" data-i18n="cheatsheetPdf.redSheetHelp">裏面（答え・意味）の文字や数式を赤色で印刷し、市販の赤シートで隠して暗記できます。</p>
+            </div>
+          </div>
+          <button type="button" id="generate-cheatsheet-btn" class="btn secondary-btn cheatsheet-generate-btn" disabled data-i18n="step3.generateCheatsheet">チートシートPDFを作成してダウンロード</button>
+        </div>
 
         <div id="progress-container" class="progress-container" hidden>
           <progress id="progress-bar" value="0" max="100"></progress>

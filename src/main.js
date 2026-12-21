@@ -1,10 +1,11 @@
 import './style.css';
-import { decodeBytes, parseCards, hasHeaderRow, pdfFilenameFor } from './csv.js';
+import { decodeBytes, parseCards, hasHeaderRow, pdfFilenameFor, cheatsheetFilenameFor } from './csv.js';
 import { renderFace, findFaceErrors, explainTexErrorLocalized } from './tex.js';
 import { collectCardsImages, prefetchImages, clearImageCache } from './image.js';
 import { isZipFile, extractZipPackage, ZipPackageError } from './zip.js';
 import { normalizeInput } from './texsplit.js';
 import { buildCardsPdf, buildCalibrationPdf } from './pdf.js';
+import { buildCheatsheetPdf, normalizeColumns } from './cheatsheet.js';
 import {
   CARDS_PER_SHEET_OPTIONS,
   DEFAULT_CARDS_PER_SHEET,
@@ -49,6 +50,7 @@ let currentTexErrors = [];
 let currentZipIndex = null;
 let prefetchedImagesMap = null;
 let isProceedingWithGeneration = false;
+let pendingGenerateAction = 'cards';
 let currentAlerts = null;
 let currentProgress = null;
 
@@ -79,6 +81,9 @@ const holeGuideSelect = document.getElementById('hole-guide');
 const calibrationBtn = document.getElementById('calibration-btn');
 
 const generateBtn = document.getElementById('generate-btn');
+const cheatsheetColumnsSelect = document.getElementById('cheatsheet-columns');
+const cheatsheetRedSheetCheckbox = document.getElementById('cheatsheet-red-sheet');
+const generateCheatsheetBtn = document.getElementById('generate-cheatsheet-btn');
 const progressContainer = document.getElementById('progress-container');
 const progressBar = document.getElementById('progress-bar');
 const progressText = document.getElementById('progress-text');
@@ -196,6 +201,14 @@ function loadSettings() {
     holeGuideSelect.value = settings.holeGuide;
   }
 
+  if (settings.cheatsheetColumns !== null && cheatsheetColumnsSelect) {
+    cheatsheetColumnsSelect.value = String(settings.cheatsheetColumns);
+  }
+
+  if (settings.cheatsheetRedSheet !== null && cheatsheetRedSheetCheckbox) {
+    cheatsheetRedSheetCheckbox.checked = settings.cheatsheetRedSheet;
+  }
+
   updateHoleGuideState();
   updateDuplexNotice();
 }
@@ -212,6 +225,8 @@ function saveSettings() {
     cropMarks: cropMarksCheckbox.checked,
     hole: holeCheckbox.checked,
     holeGuide: holeGuideSelect.value,
+    cheatsheetColumns: cheatsheetColumnsSelect?.value,
+    cheatsheetRedSheet: cheatsheetRedSheetCheckbox?.checked,
   });
   updateDuplexNotice();
 }
@@ -412,6 +427,7 @@ function processCsvText(rawText, { zipIndex = null, zipTotalImages = 0 } = {}) {
     loadedCards = [];
     currentTexErrors = [];
     generateBtn.disabled = true;
+    if (generateCheatsheetBtn) generateCheatsheetBtn.disabled = true;
     summaryContainer.hidden = true;
     largeFileWarning.hidden = true;
     setAlerts({ error: { key: 'alert.emptyCsv' } });
@@ -425,6 +441,7 @@ function processCsvText(rawText, { zipIndex = null, zipTotalImages = 0 } = {}) {
     loadedCards = [];
     currentTexErrors = [];
     generateBtn.disabled = true;
+    if (generateCheatsheetBtn) generateCheatsheetBtn.disabled = true;
     summaryContainer.hidden = true;
     largeFileWarning.hidden = true;
     setAlerts({ error: { key: 'alert.emptyCsv' } });
@@ -445,6 +462,7 @@ function processCsvText(rawText, { zipIndex = null, zipTotalImages = 0 } = {}) {
 
   loadedCards = cards;
   generateBtn.disabled = false;
+  if (generateCheatsheetBtn) generateCheatsheetBtn.disabled = false;
 
   updateSummary();
   updateLargeFileWarning();
@@ -507,6 +525,7 @@ async function handleFile(file) {
     currentTexErrors = [];
     currentZipIndex = null;
     generateBtn.disabled = true;
+    if (generateCheatsheetBtn) generateCheatsheetBtn.disabled = true;
     summaryContainer.hidden = true;
     largeFileWarning.hidden = true;
     if (err instanceof ZipPackageError) {
@@ -563,6 +582,12 @@ holeCheckbox.addEventListener('change', () => {
   saveSettings();
 });
 holeGuideSelect.addEventListener('change', saveSettings);
+if (cheatsheetColumnsSelect) {
+  cheatsheetColumnsSelect.addEventListener('change', saveSettings);
+}
+if (cheatsheetRedSheetCheckbox) {
+  cheatsheetRedSheetCheckbox.addEventListener('change', saveSettings);
+}
 
 offsetXInput.addEventListener('change', () => {
   const val = parseFloat(offsetXInput.value);
@@ -655,6 +680,9 @@ function openConfirmDialog() {
  */
 function setControlsDisabled(disabled) {
   generateBtn.disabled = disabled;
+  if (generateCheatsheetBtn) generateCheatsheetBtn.disabled = disabled;
+  if (cheatsheetColumnsSelect) cheatsheetColumnsSelect.disabled = disabled;
+  if (cheatsheetRedSheetCheckbox) cheatsheetRedSheetCheckbox.disabled = disabled;
   cardsPerSheetSelect.disabled = disabled;
   flipSelect.disabled = disabled;
   offsetXInput.disabled = disabled;
@@ -736,11 +764,79 @@ async function generatePdf(resolvedImages = null) {
 }
 
 /**
+ * Generates and downloads the A4 cheat sheet PDF from loaded cards.
+ * @param {Map<string, any> | null} [resolvedImages=null]
+ */
+async function generateCheatsheetPdf(resolvedImages = null) {
+  if (loadedCards.length === 0) return;
+
+  const columns = normalizeColumns(cheatsheetColumnsSelect?.value);
+  const redSheet = Boolean(cheatsheetRedSheetCheckbox?.checked);
+  const baseTitle = String(loadedFileName ?? '')
+    .trim()
+    .replace(/\.(csv|tsv|txt|zip)$/i, '');
+  const title = baseTitle || t('cheatsheetPdf.defaultTitle');
+
+  setControlsDisabled(true);
+  printNotice.hidden = true;
+
+  progressContainer.hidden = false;
+  progressBar.value = 0;
+  progressBar.max = 1;
+  currentProgress = { key: 'progress.creatingCheatsheet', done: 0, total: 1 };
+  progressText.textContent = t(currentProgress.key, currentProgress);
+
+  try {
+    const pdfBytes = await buildCheatsheetPdf(loadedCards, {
+      columns,
+      redSheet,
+      title,
+      frontLabel: t('cheatsheetPdf.colFront'),
+      backLabel: t('cheatsheetPdf.colBack'),
+      redSheetBadge: t('cheatsheetPdf.redSheetBadge'),
+      countLabel: t('cheatsheetPdf.itemCount', { count: loadedCards.length }),
+      resolvedImages,
+      zipIndex: currentZipIndex,
+      onProgress: (done, total) => {
+        progressBar.max = Math.max(1, total);
+        progressBar.value = done;
+        currentProgress = { key: 'progress.creatingCheatsheet', done, total };
+        progressText.textContent = t(currentProgress.key, currentProgress);
+      },
+    });
+
+    const filename = cheatsheetFilenameFor(loadedFileName);
+    const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+    triggerDownload(blob, filename);
+  } catch (err) {
+    console.error('Cheat sheet PDF generation error:', err);
+    setAlerts({ error: { key: 'alert.pdfFailed' } });
+  } finally {
+    setControlsDisabled(false);
+  }
+}
+
+/**
+ * Runs the requested PDF generator ('cards' or 'cheatsheet').
+ * @param {'cards'|'cheatsheet'} action
+ * @param {Map<string, any> | null} resolvedImages
+ */
+async function runGeneration(action, resolvedImages) {
+  if (action === 'cheatsheet') {
+    await generateCheatsheetPdf(resolvedImages);
+  } else {
+    await generatePdf(resolvedImages);
+  }
+}
+
+/**
  * Handles Generate button click: prefetches images if present, checks all TeX & image errors,
  * opens confirmation dialog if any issues exist, or generates PDF immediately.
+ * @param {'cards'|'cheatsheet'} [action='cards']
  */
-async function handleGenerateClick() {
+async function handleGenerateClick(action = 'cards') {
   if (loadedCards.length === 0) return;
+  pendingGenerateAction = action;
 
   const { urls } = collectCardsImages(loadedCards, { zipIndex: currentZipIndex });
   if (urls.length === 0) {
@@ -748,7 +844,7 @@ async function handleGenerateClick() {
     if (currentTexErrors.length > 0) {
       openConfirmDialog();
     } else {
-      generatePdf(null);
+      await runGeneration(action, null);
     }
     return;
   }
@@ -801,14 +897,20 @@ async function handleGenerateClick() {
     setControlsDisabled(false);
     openConfirmDialog();
   } else {
-    await generatePdf(resolvedMap);
+    await runGeneration(action, resolvedMap);
   }
 }
 
 // Generate PDF
 generateBtn.addEventListener('click', () => {
-  handleGenerateClick();
+  handleGenerateClick('cards');
 });
+
+if (generateCheatsheetBtn) {
+  generateCheatsheetBtn.addEventListener('click', () => {
+    handleGenerateClick('cheatsheet');
+  });
+}
 
 // Confirmation Dialog events
 dialogCancelBtn.addEventListener('click', () => {
@@ -820,7 +922,7 @@ dialogCancelBtn.addEventListener('click', () => {
 dialogProceedBtn.addEventListener('click', () => {
   isProceedingWithGeneration = true;
   confirmDialog.close();
-  generatePdf(prefetchedImagesMap);
+  runGeneration(pendingGenerateAction, prefetchedImagesMap);
 });
 
 confirmDialog.addEventListener('close', () => {

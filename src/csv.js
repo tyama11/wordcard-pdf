@@ -89,6 +89,17 @@ export function pdfFilenameFor(csvName) {
 }
 
 /**
+ * Returns the cheat sheet PDF file name for a loaded CSV.
+ *
+ * @param {string} csvName - Name of the loaded file, e.g. "english.csv".
+ * @returns {string} Cheat sheet PDF file name, e.g. "english-cheatsheet.pdf".
+ */
+export function cheatsheetFilenameFor(csvName) {
+  const base = String(csvName ?? '').trim().replace(/\.(csv|tsv|txt|zip)$/i, '');
+  return `${base || 'wordcards'}-cheatsheet.pdf`;
+}
+
+/**
  * Decodes a byte buffer into a string, stripping UTF-8 BOM if present,
  * and falling back to Shift_JIS if UTF-8 decoding produces replacement characters (U+FFFD).
  *

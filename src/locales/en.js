@@ -10,18 +10,20 @@ export default {
 
   // AI Guide
   'ai.heading': 'Generate a CSV from photos of vocabulary lists or notebooks using AI',
-  'ai.body': 'Give your photo and the prompt below to an AI chat, save the output as a .csv file, and upload it in Step 1.',
+  'ai.body': 'Give your photos or notes and the prompt below to an AI chat, save the output as a .csv file (or bundle with photos in a .zip), and upload it in Step 1.',
   'ai.copy': 'Copy Prompt',
   'ai.copied': 'Copied!',
   'ai.copyFailed': 'Failed to copy. Please select and copy the prompt below manually.',
   'ai.viewPrompt': 'View Prompt',
   'ai.termsNote': '* Please check the terms of service of your AI tool before use.',
-  'ai.prompt': `Please read the flashcard data from the attached photo and output a CSV inside a code block in the following format:
-- The first line must have the header line exactly: front,back
+  'ai.prompt': `Please create flashcard data from the attached photo(s) or material and output a CSV inside a code block in the following format:
+- The first line must be the header: front,back
 - One card per line; column 1 is the front (word/question), column 2 is the back (meaning/answer)
-- Keep the card text in the language written in the photo
+- Keep the card text in the language written in the source material
 - If a field contains commas, line breaks, or double quotes, enclose the entire field in "..." and escape internal " as ""
-- Format math formulas as $...$ and chemical formulas as \\ce{...}
+- Format inline math as $...$, block math as $$...$$, and chemical formulas/reactions as \\ce{...}
+- Escape literal dollar signs (e.g. currency) as \\$
+- To include an image on a card face, write the photo filename bundled in the ZIP (e.g. apple.jpg) or an image URL (https://...); to mix with text, you can also use ![](filename_or_URL)
 - Do not guess unreadable text; list any illegible parts after the CSV`,
 
   // Step 1
@@ -67,9 +69,25 @@ export default {
   // Step 3
   'step3.title': 'Step 3: Generate PDF',
   'step3.generate': 'Generate and Download PDF',
+  'step3.cheatsheetTitle': 'Generate Cheat Sheet PDF (A4 Reference Table)',
+  'step3.cheatsheetDesc': 'Compile the loaded cards into a single-sided A4 front/back summary table PDF.',
+  'step3.generateCheatsheet': 'Generate and Download Cheat Sheet PDF',
+
+  // Cheat sheet PDF options & labels
+  'cheatsheetPdf.columnsLabel': 'Column layout',
+  'cheatsheetPdf.columns1': '1 column (spacious, great for long text & math)',
+  'cheatsheetPdf.columns2': '2 columns (compact, fits more per page)',
+  'cheatsheetPdf.redSheet': 'Red-sheet study mode (print back text in red)',
+  'cheatsheetPdf.redSheetHelp': 'Prints the back column (answers/meanings) and formulas in red so you can hide them with a red transparent check sheet.',
+  'cheatsheetPdf.defaultTitle': 'Cheat Sheet',
+  'cheatsheetPdf.colFront': 'Front',
+  'cheatsheetPdf.colBack': 'Back',
+  'cheatsheetPdf.redSheetBadge': 'Red-sheet mode',
+  'cheatsheetPdf.itemCount': '{count} items',
 
   // Progress
   'progress.creating': 'Generating page {done} / {total}',
+  'progress.creatingCheatsheet': 'Generating page {done} / {total}',
   'progress.fetchingImages': 'Loading images ({done} / {total})',
 
   // Print Notice

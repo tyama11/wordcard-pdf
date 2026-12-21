@@ -10,17 +10,19 @@ export default {
 
   // AI Guide
   'ai.heading': '単語帳やノートの写真から、AIでCSVを作れます',
-  'ai.body': '写真と下の依頼文をAIチャットに渡し、返ってきた内容を .csv で保存して Step 1 で読み込んでください。',
+  'ai.body': '写真や資料と下の依頼文をAIチャットに渡し、返ってきた内容を .csv で保存して（写真も載せる場合はZIPにまとめて）Step 1 で読み込んでください。',
   'ai.copy': '依頼文をコピー',
   'ai.copied': 'コピーしました',
   'ai.copyFailed': 'コピーできませんでした。下の依頼文を選択してコピーしてください',
   'ai.viewPrompt': '依頼文を見る',
   'ai.termsNote': '※ご利用のAIの利用規約を確認の上実行してください。',
-  'ai.prompt': `添付した写真から単語カードのデータを読み取り、次の形式のCSVをコードブロックで出力してください。
+  'ai.prompt': `添付した写真・資料から単語カードのデータを作成し、次の形式のCSVをコードブロックで出力してください。
 - 1行目は「表,裏」というヘッダーにする
 - 1行に1枚とし、1列目を表面（単語・問題）、2列目を裏面（意味・答え）にする
 - カンマ・改行・ダブルクォートを含む項目は全体を "..." で囲み、項目内の " は "" と重ねる
-- 数式は $...$、化学式は \\ce{...} の形式で書く
+- 数式はインラインを $...$、独立行を $$...$$、化学式・反応式は \\ce{...} の形式で書く
+- 通常のドル記号（金額など）は \\$ と書く
+- カードに画像を載せる場合は、ZIP同梱する写真ファイル名（例: apple.jpg）または画像URL（https://...）を書く（文字と混在させる場合は ![](ファイル名またはURL) も可）
 - 読み取れない箇所は推測で埋めず、CSVの後に一覧で知らせる`,
 
   // Step 1
@@ -66,9 +68,25 @@ export default {
   // Step 3
   'step3.title': 'Step 3: PDFを作る',
   'step3.generate': 'PDFを作成してダウンロード',
+  'step3.cheatsheetTitle': 'チートシートPDFを作る（A4一覧表）',
+  'step3.cheatsheetDesc': '読み込んだデータを表・裏の一覧表にまとめてA4片面PDFでダウンロードできます。',
+  'step3.generateCheatsheet': 'チートシートPDFを作成してダウンロード',
+
+  // Cheat sheet PDF options & labels
+  'cheatsheetPdf.columnsLabel': '段組レイアウト',
+  'cheatsheetPdf.columns1': '1段組（ゆったり・長文や数式向け）',
+  'cheatsheetPdf.columns2': '2段組（コンパクト・たくさん収める）',
+  'cheatsheetPdf.redSheet': '赤シート対応モード（裏面の文字を赤色にする）',
+  'cheatsheetPdf.redSheetHelp': '裏面（答え・意味）の文字や数式を赤色で印刷し、市販の赤シートで隠して暗記できます。',
+  'cheatsheetPdf.defaultTitle': 'チートシート',
+  'cheatsheetPdf.colFront': '表',
+  'cheatsheetPdf.colBack': '裏',
+  'cheatsheetPdf.redSheetBadge': '赤シート対応',
+  'cheatsheetPdf.itemCount': '{count}件',
 
   // Progress
   'progress.creating': '{done} / {total} 面を作成中',
+  'progress.creatingCheatsheet': '{done} / {total} ページを作成中',
   'progress.fetchingImages': '画像を読み込み中 ({done} / {total})',
 
   // Print Notice
