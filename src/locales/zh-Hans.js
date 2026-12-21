@@ -79,6 +79,8 @@ export default {
   'cheatsheetPdf.columns2': '2 栏（紧凑，每页容纳更多）',
   'cheatsheetPdf.redSheet': '红膜记忆模式（反面文字印成红色）',
   'cheatsheetPdf.redSheetHelp': '将反面（答案/释义）的文字与公式印为红色，可配合红色透明记忆膜遮挡背诵。',
+  'cheatsheetPdf.frontMonochrome': '将正面转为黑白（红膜模式时）',
+  'cheatsheetPdf.frontMonochromeHelp': '将正面的照片和图片以黑白灰度打印，防止正面中的红色部分被红膜遮挡消失。',
   'cheatsheetPdf.defaultTitle': '速查表',
   'cheatsheetPdf.colFront': '正面',
   'cheatsheetPdf.colBack': '反面',

@@ -79,6 +79,8 @@ export default {
   'cheatsheetPdf.columns2': '2 columns (compact, fits more per page)',
   'cheatsheetPdf.redSheet': 'Red-sheet study mode (print back text in red)',
   'cheatsheetPdf.redSheetHelp': 'Prints the back column (answers/meanings) and formulas in red so you can hide them with a red transparent check sheet.',
+  'cheatsheetPdf.frontMonochrome': 'Make front side monochrome (when red-sheet mode is on)',
+  'cheatsheetPdf.frontMonochromeHelp': 'Prints front photos and graphics in grayscale so red parts on the front side do not vanish under a red check sheet.',
   'cheatsheetPdf.defaultTitle': 'Cheat Sheet',
   'cheatsheetPdf.colFront': 'Front',
   'cheatsheetPdf.colBack': 'Back',

@@ -380,6 +380,10 @@ body {
   margin: 12px 0 14px;
 }
 
+.cheatsheet-suboption {
+  margin-left: 24px;
+}
+
 .cheatsheet-generate-btn {
   width: 100%;
 }

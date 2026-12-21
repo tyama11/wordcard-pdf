@@ -79,6 +79,7 @@ describe('settings module', () => {
         holeGuide: null,
         cheatsheetColumns: null,
         cheatsheetRedSheet: null,
+        cheatsheetFrontMono: null,
       });
     });
 
@@ -92,6 +93,7 @@ describe('settings module', () => {
       mockStore[STORAGE_KEYS.holeGuide] = 'all';
       mockStore[STORAGE_KEYS.cheatsheetColumns] = '1';
       mockStore[STORAGE_KEYS.cheatsheetRedSheet] = 'true';
+      mockStore[STORAGE_KEYS.cheatsheetFrontMono] = 'true';
 
       const settings = readSettings();
       expect(settings).toEqual({
@@ -104,6 +106,7 @@ describe('settings module', () => {
         holeGuide: 'all',
         cheatsheetColumns: 1,
         cheatsheetRedSheet: true,
+        cheatsheetFrontMono: true,
       });
     });
 
@@ -189,20 +192,25 @@ describe('settings module', () => {
         holeGuide: null,
         cheatsheetColumns: null,
         cheatsheetRedSheet: null,
+        cheatsheetFrontMono: null,
       });
       expect(warnSpy).toHaveBeenCalledWith('localStorage is unavailable:', expect.any(Error));
     });
 
-    it('validates cheatsheetColumns and cheatsheetRedSheet options', () => {
+    it('validates cheatsheetColumns, cheatsheetRedSheet, and cheatsheetFrontMono options', () => {
       mockStore[STORAGE_KEYS.cheatsheetColumns] = '2';
       mockStore[STORAGE_KEYS.cheatsheetRedSheet] = 'false';
+      mockStore[STORAGE_KEYS.cheatsheetFrontMono] = 'false';
       expect(readSettings().cheatsheetColumns).toBe(2);
       expect(readSettings().cheatsheetRedSheet).toBe(false);
+      expect(readSettings().cheatsheetFrontMono).toBe(false);
 
       mockStore[STORAGE_KEYS.cheatsheetColumns] = '3';
       mockStore[STORAGE_KEYS.cheatsheetRedSheet] = 'yes';
+      mockStore[STORAGE_KEYS.cheatsheetFrontMono] = 'on';
       expect(readSettings().cheatsheetColumns).toBe(null);
       expect(readSettings().cheatsheetRedSheet).toBe(null);
+      expect(readSettings().cheatsheetFrontMono).toBe(null);
     });
   });
 
@@ -218,6 +226,7 @@ describe('settings module', () => {
         holeGuide: 'none',
         cheatsheetColumns: 1,
         cheatsheetRedSheet: true,
+        cheatsheetFrontMono: true,
       });
 
       expect(mockStore[STORAGE_KEYS.cardsPerSheet]).toBe('18');
@@ -229,6 +238,7 @@ describe('settings module', () => {
       expect(mockStore[STORAGE_KEYS.holeGuide]).toBe('none');
       expect(mockStore[STORAGE_KEYS.cheatsheetColumns]).toBe('1');
       expect(mockStore[STORAGE_KEYS.cheatsheetRedSheet]).toBe('true');
+      expect(mockStore[STORAGE_KEYS.cheatsheetFrontMono]).toBe('true');
     });
 
     it('handles partial updates without touching other keys', () => {

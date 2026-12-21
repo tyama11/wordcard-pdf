@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   holeGuide: 'wordcard_holeGuide',
   cheatsheetColumns: 'wordcard_cheatsheetColumns',
   cheatsheetRedSheet: 'wordcard_cheatsheetRedSheet',
+  cheatsheetFrontMono: 'wordcard_cheatsheetFrontMono',
 };
 
 /**
@@ -104,6 +105,14 @@ export function readSettings() {
       cheatsheetRedSheet = false;
     }
 
+    const savedCheatsheetFrontMono = localStorage.getItem(STORAGE_KEYS.cheatsheetFrontMono);
+    let cheatsheetFrontMono = null;
+    if (savedCheatsheetFrontMono === 'true') {
+      cheatsheetFrontMono = true;
+    } else if (savedCheatsheetFrontMono === 'false') {
+      cheatsheetFrontMono = false;
+    }
+
     return {
       cardsPerSheet,
       flip,
@@ -114,6 +123,7 @@ export function readSettings() {
       holeGuide,
       cheatsheetColumns,
       cheatsheetRedSheet,
+      cheatsheetFrontMono,
     };
   } catch (e) {
     console.warn('localStorage is unavailable:', e);
@@ -127,6 +137,7 @@ export function readSettings() {
       holeGuide: null,
       cheatsheetColumns: null,
       cheatsheetRedSheet: null,
+      cheatsheetFrontMono: null,
     };
   }
 }
@@ -172,6 +183,9 @@ export function writeSettings(values = {}) {
     }
     if (values.cheatsheetRedSheet !== undefined) {
       localStorage.setItem(STORAGE_KEYS.cheatsheetRedSheet, String(values.cheatsheetRedSheet));
+    }
+    if (values.cheatsheetFrontMono !== undefined) {
+      localStorage.setItem(STORAGE_KEYS.cheatsheetFrontMono, String(values.cheatsheetFrontMono));
     }
   } catch (e) {
     console.warn('Failed to save to localStorage:', e);
