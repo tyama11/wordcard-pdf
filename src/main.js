@@ -83,6 +83,7 @@ const calibrationBtn = document.getElementById('calibration-btn');
 const generateBtn = document.getElementById('generate-btn');
 const cheatsheetColumnsSelect = document.getElementById('cheatsheet-columns');
 const cheatsheetRedSheetCheckbox = document.getElementById('cheatsheet-red-sheet');
+const cheatsheetFrontMonoCheckbox = document.getElementById('cheatsheet-front-mono');
 const generateCheatsheetBtn = document.getElementById('generate-cheatsheet-btn');
 const progressContainer = document.getElementById('progress-container');
 const progressBar = document.getElementById('progress-bar');
@@ -170,6 +171,15 @@ function updateHoleGuideState() {
 }
 
 /**
+ * Updates disabled state of the front-monochrome checkbox according to red-sheet checkbox.
+ */
+function updateCheatsheetFrontMonoState() {
+  if (cheatsheetFrontMonoCheckbox && cheatsheetRedSheetCheckbox) {
+    cheatsheetFrontMonoCheckbox.disabled = !cheatsheetRedSheetCheckbox.checked;
+  }
+}
+
+/**
  * Load settings from localStorage and apply to UI controls.
  */
 function loadSettings() {
@@ -209,7 +219,12 @@ function loadSettings() {
     cheatsheetRedSheetCheckbox.checked = settings.cheatsheetRedSheet;
   }
 
+  if (settings.cheatsheetFrontMono !== null && cheatsheetFrontMonoCheckbox) {
+    cheatsheetFrontMonoCheckbox.checked = settings.cheatsheetFrontMono;
+  }
+
   updateHoleGuideState();
+  updateCheatsheetFrontMonoState();
   updateDuplexNotice();
 }
 
@@ -227,6 +242,7 @@ function saveSettings() {
     holeGuide: holeGuideSelect.value,
     cheatsheetColumns: cheatsheetColumnsSelect?.value,
     cheatsheetRedSheet: cheatsheetRedSheetCheckbox?.checked,
+    cheatsheetFrontMono: cheatsheetFrontMonoCheckbox?.checked,
   });
   updateDuplexNotice();
 }
@@ -586,7 +602,13 @@ if (cheatsheetColumnsSelect) {
   cheatsheetColumnsSelect.addEventListener('change', saveSettings);
 }
 if (cheatsheetRedSheetCheckbox) {
-  cheatsheetRedSheetCheckbox.addEventListener('change', saveSettings);
+  cheatsheetRedSheetCheckbox.addEventListener('change', () => {
+    updateCheatsheetFrontMonoState();
+    saveSettings();
+  });
+}
+if (cheatsheetFrontMonoCheckbox) {
+  cheatsheetFrontMonoCheckbox.addEventListener('change', saveSettings);
 }
 
 offsetXInput.addEventListener('change', () => {
@@ -683,6 +705,13 @@ function setControlsDisabled(disabled) {
   if (generateCheatsheetBtn) generateCheatsheetBtn.disabled = disabled;
   if (cheatsheetColumnsSelect) cheatsheetColumnsSelect.disabled = disabled;
   if (cheatsheetRedSheetCheckbox) cheatsheetRedSheetCheckbox.disabled = disabled;
+  if (cheatsheetFrontMonoCheckbox) {
+    if (disabled) {
+      cheatsheetFrontMonoCheckbox.disabled = true;
+    } else {
+      updateCheatsheetFrontMonoState();
+    }
+  }
   cardsPerSheetSelect.disabled = disabled;
   flipSelect.disabled = disabled;
   offsetXInput.disabled = disabled;
@@ -772,6 +801,7 @@ async function generateCheatsheetPdf(resolvedImages = null) {
 
   const columns = normalizeColumns(cheatsheetColumnsSelect?.value);
   const redSheet = Boolean(cheatsheetRedSheetCheckbox?.checked);
+  const frontMonochrome = redSheet && Boolean(cheatsheetFrontMonoCheckbox?.checked);
   const baseTitle = String(loadedFileName ?? '')
     .trim()
     .replace(/\.(csv|tsv|txt|zip)$/i, '');
@@ -790,6 +820,7 @@ async function generateCheatsheetPdf(resolvedImages = null) {
     const pdfBytes = await buildCheatsheetPdf(loadedCards, {
       columns,
       redSheet,
+      frontMonochrome,
       title,
       frontLabel: t('cheatsheetPdf.colFront'),
       backLabel: t('cheatsheetPdf.colBack'),

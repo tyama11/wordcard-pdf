@@ -79,6 +79,8 @@ export default {
   'cheatsheetPdf.columns2': '2 欄（精簡，每頁容納更多）',
   'cheatsheetPdf.redSheet': '紅片記憶模式（背面文字印成紅色）',
   'cheatsheetPdf.redSheetHelp': '將背面（答案／釋義）的文字與公式印成紅色，可搭配紅色透明記憶片遮蓋背誦。',
+  'cheatsheetPdf.frontMonochrome': '將正面轉為黑白（紅片模式時）',
+  'cheatsheetPdf.frontMonochromeHelp': '將正面的照片與圖片以黑白灰階列印，避免正面中的紅色部分在紅片下消失。',
   'cheatsheetPdf.defaultTitle': '速查表',
   'cheatsheetPdf.colFront': '正面',
   'cheatsheetPdf.colBack': '背面',

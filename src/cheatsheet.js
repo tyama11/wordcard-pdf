@@ -177,6 +177,17 @@ function ensureCheatsheetStyles() {
   color: #0f172a;
   font-weight: 600;
 }
+.wordcard-cs-col-front.wordcard-cs-front-mono {
+  background: #f2f2f2;
+  color: #000000;
+  filter: grayscale(100%);
+}
+.wordcard-cs-col-front.wordcard-cs-front-mono span {
+  color: #000000 !important;
+}
+.wordcard-cs-col-front.wordcard-cs-front-mono mjx-container {
+  color: #000000;
+}
 .wordcard-cs-col-back {
   width: 56%;
   background: #ffffff;
@@ -270,16 +281,51 @@ function createColumnTable(labels) {
 }
 
 /**
+ * Converts an already-loaded <img> element to a grayscale PNG data URL via canvas.
+ * Ensures monochrome rendering even if html2canvas ignores CSS filter on <img>.
+ * @param {HTMLImageElement} img
+ */
+function convertImageToGrayscale(img) {
+  const w = img.naturalWidth || Number(img.dataset.naturalW) || 0;
+  const h = img.naturalHeight || Number(img.dataset.naturalH) || 0;
+  if (w <= 0 || h <= 0) return;
+
+  try {
+    const canvas = document.createElement('canvas');
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(img, 0, 0, w, h);
+    const imageData = ctx.getImageData(0, 0, w, h);
+    const data = imageData.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const gray = Math.round(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+      data[i] = gray;
+      data[i + 1] = gray;
+      data[i + 2] = gray;
+    }
+    ctx.putImageData(imageData, 0, 0);
+    img.src = canvas.toDataURL('image/png');
+  } catch {
+    // Tainted canvas or unsupported environment: fall back to CSS filter
+  }
+}
+
+/**
  * Builds a single rendered <tr> for a card.
  * @param {{ front: string, back: string }} card
- * @param {{ redSheet: boolean, resolvedImages: Map<string, any> | null, zipIndex: any }} opts
+ * @param {{ redSheet: boolean, frontMonochrome: boolean, resolvedImages: Map<string, any> | null, zipIndex: any }} opts
  * @returns {HTMLTableRowElement}
  */
-function createCardRow(card, { redSheet, resolvedImages, zipIndex }) {
+function createCardRow(card, { redSheet, frontMonochrome, resolvedImages, zipIndex }) {
   const tr = document.createElement('tr');
 
   const tdFront = document.createElement('td');
-  tdFront.className = 'wordcard-cs-cell wordcard-cs-col-front';
+  tdFront.className =
+    redSheet && frontMonochrome
+      ? 'wordcard-cs-cell wordcard-cs-col-front wordcard-cs-front-mono'
+      : 'wordcard-cs-cell wordcard-cs-col-front';
   tdFront.innerHTML = toHtml(card.front ?? '', { resolvedImages, zipIndex });
 
   const tdBack = document.createElement('td');
@@ -300,6 +346,7 @@ function createCardRow(card, { redSheet, resolvedImages, zipIndex }) {
  * @param {object} [opts]
  * @param {1|2} [opts.columns=2] Number of columns per A4 page
  * @param {boolean} [opts.redSheet=false] Render back column in red for red check sheets
+ * @param {boolean} [opts.frontMonochrome=false] When redSheet is true, render front column in monochrome
  * @param {string} [opts.title=''] Header title
  * @param {string} [opts.frontLabel='表'] Front column header label
  * @param {string} [opts.backLabel='裏'] Back column header label
@@ -315,6 +362,7 @@ export async function buildCheatsheetPdf(cards, opts = {}) {
   const {
     columns = DEFAULT_CHEATSHEET_COLUMNS,
     redSheet = false,
+    frontMonochrome = false,
     title = '',
     frontLabel = '表',
     backLabel = '裏',
@@ -369,7 +417,7 @@ export async function buildCheatsheetPdf(cards, opts = {}) {
       backLabel,
     });
     const rowElements = cards.map((card) => {
-      const tr = createCardRow(card, { redSheet, resolvedImages, zipIndex });
+      const tr = createCardRow(card, { redSheet, frontMonochrome, resolvedImages, zipIndex });
       measureTbody.appendChild(tr);
       return tr;
     });
@@ -380,6 +428,16 @@ export async function buildCheatsheetPdf(cards, opts = {}) {
       await document.fonts.ready;
     }
     await waitForImagesIn(measureWrap);
+
+    if (redSheet && frontMonochrome) {
+      const frontImgs = measureWrap.querySelectorAll('.wordcard-cs-front-mono img.wordcard-img');
+      for (const img of frontImgs) {
+        convertImageToGrayscale(img);
+      }
+      if (frontImgs.length > 0) {
+        await waitForImagesIn(measureWrap);
+      }
+    }
 
     const theadHeight = measureTable.querySelector('thead').getBoundingClientRect().height;
     const rowHeights = rowElements.map((tr) => tr.getBoundingClientRect().height);

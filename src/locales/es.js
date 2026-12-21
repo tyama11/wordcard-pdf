@@ -79,6 +79,8 @@ export default {
   'cheatsheetPdf.columns2': '2 columnas (compacto, cabe más por página)',
   'cheatsheetPdf.redSheet': 'Modo lámina roja (imprimir el reverso en rojo)',
   'cheatsheetPdf.redSheetHelp': 'Imprime el reverso (respuestas/significados) y sus fórmulas en rojo para ocultarlos con una lámina roja de memorización.',
+  'cheatsheetPdf.frontMonochrome': 'Imprimir el anverso en blanco y negro (en modo lámina roja)',
+  'cheatsheetPdf.frontMonochromeHelp': 'Convierte las fotos e imágenes del anverso a escala de grises para evitar que las zonas rojas desaparezcan bajo la lámina roja.',
   'cheatsheetPdf.defaultTitle': 'Hoja de resumen',
   'cheatsheetPdf.colFront': 'Anverso',
   'cheatsheetPdf.colBack': 'Reverso',

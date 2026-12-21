@@ -78,6 +78,8 @@ export default {
   'cheatsheetPdf.columns2': '2段組（コンパクト・たくさん収める）',
   'cheatsheetPdf.redSheet': '赤シート対応モード（裏面の文字を赤色にする）',
   'cheatsheetPdf.redSheetHelp': '裏面（答え・意味）の文字や数式を赤色で印刷し、市販の赤シートで隠して暗記できます。',
+  'cheatsheetPdf.frontMonochrome': '表面をモノクロにする（赤シート対応時）',
+  'cheatsheetPdf.frontMonochromeHelp': '表面の写真や図を白黒で印刷し、赤い部分が赤シートで消えるのを防ぎます。',
   'cheatsheetPdf.defaultTitle': 'チートシート',
   'cheatsheetPdf.colFront': '表',
   'cheatsheetPdf.colBack': '裏',

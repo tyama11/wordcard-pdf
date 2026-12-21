@@ -37,13 +37,21 @@ test.describe('Cheat Sheet PDF feature', () => {
     // Duplex print notice stays hidden for cheat sheets
     await expect(page.locator('#print-notice')).toBeHidden();
 
-    // Change options: 1 column + red-sheet mode, verify persistence across reload
+    // Front-monochrome checkbox is disabled while red-sheet mode is off
+    const frontMono = page.locator('#cheatsheet-front-mono');
+    await expect(frontMono).toBeDisabled();
+
+    // Change options: 1 column + red-sheet mode + front monochrome, verify persistence across reload
     await page.selectOption('#cheatsheet-columns', '1');
     await page.check('#cheatsheet-red-sheet');
+    await expect(frontMono).toBeEnabled();
+    await page.check('#cheatsheet-front-mono');
     await page.reload();
 
     await expect(page.locator('#cheatsheet-columns')).toHaveValue('1');
     await expect(page.locator('#cheatsheet-red-sheet')).toBeChecked();
+    await expect(frontMono).toBeEnabled();
+    await expect(frontMono).toBeChecked();
 
     // Upload CSV with TeX error -> clicking cheat sheet button opens confirm dialog -> proceed downloads PDF
     const appCsvPath = path.resolve('tests/fixtures/app.csv');
