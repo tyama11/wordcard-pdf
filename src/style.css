@@ -355,6 +355,35 @@ body {
   background-color: var(--secondary-hover);
 }
 
+.secondary-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Cheat Sheet PDF Panel */
+.cheatsheet-panel {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background-color: var(--bg-color);
+}
+
+.cheatsheet-panel h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.cheatsheet-options {
+  margin: 12px 0 14px;
+}
+
+.cheatsheet-generate-btn {
+  width: 100%;
+}
+
 /* Focus styles */
 :focus-visible {
   outline: 2px solid var(--border-focus);

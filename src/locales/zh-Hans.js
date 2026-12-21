@@ -10,18 +10,20 @@ export default {
 
   // AI Guide
   'ai.heading': '用 AI 从单词书或笔记照片生成 CSV',
-  'ai.body': '把照片和下方的提示词发给 AI 对话助手，将返回的内容保存为 .csv 文件，并在 Step 1 中导入。',
+  'ai.body': '把照片或资料与下方的提示词发给 AI 对话助手，将返回的内容保存为 .csv 文件（如需附带照片请一起打包为 .zip），并在 Step 1 中导入。',
   'ai.copy': '复制提示词',
   'ai.copied': '已复制',
   'ai.copyFailed': '复制失败，请手动选择下方提示词进行复制',
   'ai.viewPrompt': '查看提示词',
   'ai.termsNote': '※ 请在确认所使用 AI 的服务条款后再行使用。',
-  'ai.prompt': `请识别所附照片中的单词卡内容，并以代码块形式输出符合以下格式的 CSV：
+  'ai.prompt': `请根据所附照片或资料制作单词卡数据，并以代码块形式输出符合以下格式的 CSV：
 - 第 1 行表头必须严格为「front,back」
 - 每行一张卡片，第 1 列为正面（单词或题目），第 2 列为反面（释义或答案）
-- 保持卡片内容为照片中所写的语言不变
+- 保持卡片内容为原资料中所写的语言不变
 - 若单元格内包含逗号、换行或双引号，需用 "..." 将整项包裹；项内的双引号用连续两个双引号 "" 转义表示
-- 数学公式使用 $...$ 格式，化学式使用 \\ce{...} 格式
+- 行内数学公式使用 $...$，独立行数学公式使用 $$...$$，化学式与反应式使用 \\ce{...}
+- 普通美元符号（如金额）请写作 \\$
+- 如需在卡面插入图片，请填写同捆在 ZIP 中的照片文件名（如 apple.jpg）或图片 URL（https://...）；与文字混排时也可使用 ![](文件名或URL)
 - 无法看清的部分切勿自行猜测补充，请在 CSV 代码块下方集中列出说明`,
 
   // Step 1
@@ -67,9 +69,25 @@ export default {
   // Step 3
   'step3.title': 'Step 3: 生成 PDF',
   'step3.generate': '生成并下载 PDF',
+  'step3.cheatsheetTitle': '生成速查表 PDF（A4 一览表）',
+  'step3.cheatsheetDesc': '将导入的数据汇总为正反面对照的 A4 单面速查表 PDF 下载。',
+  'step3.generateCheatsheet': '生成并下载速查表 PDF',
+
+  // Cheat sheet PDF options & labels
+  'cheatsheetPdf.columnsLabel': '分栏布局',
+  'cheatsheetPdf.columns1': '1 栏（宽松，适合长文或公式）',
+  'cheatsheetPdf.columns2': '2 栏（紧凑，每页容纳更多）',
+  'cheatsheetPdf.redSheet': '红膜记忆模式（反面文字印成红色）',
+  'cheatsheetPdf.redSheetHelp': '将反面（答案/释义）的文字与公式印为红色，可配合红色透明记忆膜遮挡背诵。',
+  'cheatsheetPdf.defaultTitle': '速查表',
+  'cheatsheetPdf.colFront': '正面',
+  'cheatsheetPdf.colBack': '反面',
+  'cheatsheetPdf.redSheetBadge': '红膜模式',
+  'cheatsheetPdf.itemCount': '{count} 条',
 
   // Progress
   'progress.creating': '正在生成第 {done} / {total} 页',
+  'progress.creatingCheatsheet': '正在生成第 {done} / {total} 页',
   'progress.fetchingImages': '正在加载图片 ({done} / {total})',
 
   // Print Notice

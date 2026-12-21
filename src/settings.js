@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   cropMarks: 'wordcard_cropMarks',
   hole: 'wordcard_hole',
   holeGuide: 'wordcard_holeGuide',
+  cheatsheetColumns: 'wordcard_cheatsheetColumns',
+  cheatsheetRedSheet: 'wordcard_cheatsheetRedSheet',
 };
 
 /**
@@ -87,6 +89,21 @@ export function readSettings() {
         ? savedHoleGuide
         : null;
 
+    const savedCheatsheetColumns = localStorage.getItem(STORAGE_KEYS.cheatsheetColumns);
+    const parsedCheatsheetColumns = parseInt(savedCheatsheetColumns, 10);
+    const cheatsheetColumns =
+      parsedCheatsheetColumns === 1 || parsedCheatsheetColumns === 2
+        ? parsedCheatsheetColumns
+        : null;
+
+    const savedCheatsheetRedSheet = localStorage.getItem(STORAGE_KEYS.cheatsheetRedSheet);
+    let cheatsheetRedSheet = null;
+    if (savedCheatsheetRedSheet === 'true') {
+      cheatsheetRedSheet = true;
+    } else if (savedCheatsheetRedSheet === 'false') {
+      cheatsheetRedSheet = false;
+    }
+
     return {
       cardsPerSheet,
       flip,
@@ -95,6 +112,8 @@ export function readSettings() {
       cropMarks,
       hole,
       holeGuide,
+      cheatsheetColumns,
+      cheatsheetRedSheet,
     };
   } catch (e) {
     console.warn('localStorage is unavailable:', e);
@@ -106,6 +125,8 @@ export function readSettings() {
       cropMarks: null,
       hole: null,
       holeGuide: null,
+      cheatsheetColumns: null,
+      cheatsheetRedSheet: null,
     };
   }
 }
@@ -145,6 +166,12 @@ export function writeSettings(values = {}) {
     }
     if (values.holeGuide !== undefined) {
       localStorage.setItem(STORAGE_KEYS.holeGuide, String(values.holeGuide));
+    }
+    if (values.cheatsheetColumns !== undefined) {
+      localStorage.setItem(STORAGE_KEYS.cheatsheetColumns, String(values.cheatsheetColumns));
+    }
+    if (values.cheatsheetRedSheet !== undefined) {
+      localStorage.setItem(STORAGE_KEYS.cheatsheetRedSheet, String(values.cheatsheetRedSheet));
     }
   } catch (e) {
     console.warn('Failed to save to localStorage:', e);

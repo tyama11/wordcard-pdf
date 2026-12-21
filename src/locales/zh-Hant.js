@@ -10,19 +10,21 @@ export default {
 
   // AI Guide
   'ai.heading': '用單字本或筆記照片，讓 AI 幫你產生 CSV',
-  'ai.body': '將照片與下方的提示詞傳給 AI 聊天機器人，把回傳內容存成 .csv 檔案後，於 Step 1 匯入即可。',
+  'ai.body': '將照片或資料與下方的提示詞傳給 AI 聊天機器人，把回傳內容存成 .csv 檔案（若要附帶照片請一併壓縮為 .zip）後，於 Step 1 匯入即可。',
   'ai.copy': '複製提示詞',
   'ai.copied': '已複製',
   'ai.copyFailed': '無法複製，請手動選取下方提示詞並複製',
   'ai.viewPrompt': '查看提示詞',
   'ai.termsNote': '※請先確認並遵守所使用之 AI 服務的使用條款。',
-  'ai.prompt': `請讀取所附照片中的單字卡內容，並以程式碼區塊輸出符合下列格式的 CSV：
+  'ai.prompt': `請根據所附照片或資料製作單字卡內容，並以程式碼區塊輸出符合下列格式的 CSV：
 - 第 1 行的標題欄位必須正好是「front,back」
 - 每 1 行代表 1 張卡片，第 1 欄為正面（單字／題目），第 2 欄為背面（釋義／答案）
-- 卡片文字請保留照片中所記載的語言，不要自行翻譯
+- 卡片文字請保留原資料中所記載的語言，不要自行翻譯
 - 若內容包含逗號、換行或雙引號，請將該欄位用 "..." 包裹，且欄位內的 " 請寫成 ""
-- 數學式請用 $...$、化學式請用 \\ce{...} 的格式表示
-- 照片中無法辨識的部分請勿自行猜測，請在 CSV 區塊後方條列說明`,
+- 行內數學式請用 $...$，獨立行數學式請用 $$...$$，化學式與反應式請用 \\ce{...}
+- 一般半形錢字號（如金額）請寫成 \\$
+- 若要在卡面放入圖片，請填寫同捆於 ZIP 中的照片檔名（例如 apple.jpg）或圖片 URL（https://...）；與文字混排時亦可使用 ![](檔名或URL)
+- 無法辨識的部分請勿自行猜測，請在 CSV 區塊後方條列說明`,
 
   // Step 1
   'step1.title': 'Step 1: 選擇 CSV（或含照片的 ZIP）',
@@ -67,9 +69,25 @@ export default {
   // Step 3
   'step3.title': 'Step 3: 產生 PDF',
   'step3.generate': '產生並下載 PDF',
+  'step3.cheatsheetTitle': '產生速查表 PDF（A4 一覽表）',
+  'step3.cheatsheetDesc': '將匯入的資料彙整為正反面對照的 A4 單面速查表 PDF 下載。',
+  'step3.generateCheatsheet': '產生並下載速查表 PDF',
+
+  // Cheat sheet PDF options & labels
+  'cheatsheetPdf.columnsLabel': '分欄版面',
+  'cheatsheetPdf.columns1': '1 欄（寬鬆，適合長文或公式）',
+  'cheatsheetPdf.columns2': '2 欄（精簡，每頁容納更多）',
+  'cheatsheetPdf.redSheet': '紅片記憶模式（背面文字印成紅色）',
+  'cheatsheetPdf.redSheetHelp': '將背面（答案／釋義）的文字與公式印成紅色，可搭配紅色透明記憶片遮蓋背誦。',
+  'cheatsheetPdf.defaultTitle': '速查表',
+  'cheatsheetPdf.colFront': '正面',
+  'cheatsheetPdf.colBack': '背面',
+  'cheatsheetPdf.redSheetBadge': '紅片模式',
+  'cheatsheetPdf.itemCount': '{count} 筆',
 
   // Progress
   'progress.creating': '正在建立第 {done} / {total} 面',
+  'progress.creatingCheatsheet': '正在建立第 {done} / {total} 頁',
   'progress.fetchingImages': '正在載入圖片 ({done} / {total})',
 
   // Print Notice

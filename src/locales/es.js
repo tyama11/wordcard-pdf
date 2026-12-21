@@ -10,18 +10,20 @@ export default {
 
   // AI Guide
   'ai.heading': 'Genere un CSV con IA a partir de fotos de sus notas o tarjetas',
-  'ai.body': 'Envíe la foto y el siguiente prompt a un chat de IA, guarde la respuesta como .csv y cárguela en el Paso 1.',
+  'ai.body': 'Envíe sus fotos o apuntes y el siguiente prompt a un chat de IA, guarde la respuesta como .csv (o agrúpelo con fotos en un .zip) y cárguela en el Paso 1.',
   'ai.copy': 'Copiar prompt',
   'ai.copied': 'Copiado',
   'ai.copyFailed': 'No se pudo copiar. Seleccione y copie el prompt que aparece abajo.',
   'ai.viewPrompt': 'Ver prompt',
   'ai.termsNote': '* Revise los términos de servicio de la IA utilizada antes de continuar.',
-  'ai.prompt': `Lea los datos de las tarjetas de vocabulario a partir de la foto adjunta y genere un archivo CSV en un bloque de código con el siguiente formato.
+  'ai.prompt': `Cree datos de tarjetas de vocabulario a partir de las fotos o materiales adjuntos y genere un archivo CSV en un bloque de código con el siguiente formato.
 - La primera línea debe ser exactamente el encabezado: front,back
 - Una tarjeta por línea, colocando el anverso (palabra/pregunta) en la primera columna y el reverso (significado/respuesta) en la segunda columna
-- Mantenga el texto de las tarjetas en el mismo idioma en que está escrito en la foto
+- Mantenga el texto de las tarjetas en el mismo idioma del material original
 - Si un campo contiene comas, saltos de línea o comillas dobles, enciérrelo entre comillas dobles "..." y duplique las comillas internas ""
-- Escriba las fórmulas matemáticas como $...$ y las químicas como \\ce{...}
+- Escriba fórmulas matemáticas en línea como $...$, en bloque como $$...$$ y fórmulas o reacciones químicas como \\ce{...}
+- Escriba el símbolo de dólar literal (p. ej., precios) como \\$
+- Para incluir una imagen en una tarjeta, escriba el nombre del archivo de foto incluido en el ZIP (p. ej., apple.jpg) o una URL de imagen (https://...); para combinar con texto también puede usar ![](archivo_o_URL)
 - No adivine las partes ilegibles; indíquelas en una lista después del CSV`,
 
   // Step 1
@@ -67,9 +69,25 @@ export default {
   // Step 3
   'step3.title': 'Paso 3: Crear PDF',
   'step3.generate': 'Crear y descargar PDF',
+  'step3.cheatsheetTitle': 'Crear PDF de hoja de resumen (tabla A4)',
+  'step3.cheatsheetDesc': 'Reúna los datos cargados en una tabla resumen A4 a una cara con anverso y reverso.',
+  'step3.generateCheatsheet': 'Crear y descargar hoja de resumen en PDF',
+
+  // Cheat sheet PDF options & labels
+  'cheatsheetPdf.columnsLabel': 'Diseño de columnas',
+  'cheatsheetPdf.columns1': '1 columna (amplio, ideal para textos largos o fórmulas)',
+  'cheatsheetPdf.columns2': '2 columnas (compacto, cabe más por página)',
+  'cheatsheetPdf.redSheet': 'Modo lámina roja (imprimir el reverso en rojo)',
+  'cheatsheetPdf.redSheetHelp': 'Imprime el reverso (respuestas/significados) y sus fórmulas en rojo para ocultarlos con una lámina roja de memorización.',
+  'cheatsheetPdf.defaultTitle': 'Hoja de resumen',
+  'cheatsheetPdf.colFront': 'Anverso',
+  'cheatsheetPdf.colBack': 'Reverso',
+  'cheatsheetPdf.redSheetBadge': 'Modo lámina roja',
+  'cheatsheetPdf.itemCount': '{count} elementos',
 
   // Progress
   'progress.creating': 'Creando página {done} de {total}',
+  'progress.creatingCheatsheet': 'Creando página {done} de {total}',
   'progress.fetchingImages': 'Cargando imágenes ({done} / {total})',
 
   // Print Notice
