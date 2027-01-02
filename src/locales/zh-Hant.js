@@ -9,6 +9,7 @@ export default {
   'header.localeSelectAria': '選擇語言',
 
   // AI Guide
+  'ai.guide': 'AI 指南',
   'ai.heading': '用單字本或筆記照片，讓 AI 幫你產生 CSV',
   'ai.body': '將照片或資料與下方的提示詞傳給 AI 聊天機器人，把回傳內容存成 .csv 檔案（若要附帶照片請一併壓縮為 .zip）後，於 Step 1 匯入即可。',
   'ai.copy': '複製提示詞',
@@ -24,7 +25,8 @@ export default {
 - 行內數學式請用 $...$，獨立行數學式請用 $$...$$，化學式與反應式請用 \\ce{...}
 - 一般半形錢字號（如金額）請寫成 \\$
 - 若要在卡面放入圖片，請填寫同捆於 ZIP 中的照片檔名（例如 apple.jpg）或圖片 URL（https://...）；與文字混排時亦可使用 ![](檔名或URL)
-- 無法辨識的部分請勿自行猜測，請在 CSV 區塊後方條列說明`,
+- 無法辨識的部分請勿自行猜測，請在 CSV 區塊後方條列說明
+- 若沒有圖片且圖解有助於理解，請根據原資料建立 SVG，使用 images/diagram-01.svg 等唯一檔案路徑，與 CSV 一起打包成 ZIP。無法建立檔案時，請提供完整 SVG 程式碼和檔名`,
 
   // Step 1
   'step1.title': 'Step 1: 選擇 CSV（或含照片的 ZIP）',

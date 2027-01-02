@@ -1,0 +1,16 @@
+# wordcard-pdf
+
+> Browser based flashcard PDF maker. Import a two column CSV or a ZIP containing a CSV and images, then create a double sided printable PDF.
+
+## AI instructions
+
+- [Japanese AI guide](https://tyama11.github.io/wordcard-pdf/ai-guide.md): CSV format, SVG creation, ZIP layout and printing.
+- [English AI guide](https://tyama11.github.io/wordcard-pdf/ai-guide.en.md): Input and output instructions for AI assistants.
+
+## App and examples
+
+- [Web app](https://tyama11.github.io/wordcard-pdf/)
+- [Sample CSV](https://tyama11.github.io/wordcard-pdf/sample.csv)
+- [Repository and full documentation](https://github.com/tyama11/wordcard-pdf)
+
+The app runs in the browser. Prepare files for the user to import in Step 1.

@@ -9,6 +9,7 @@ export default {
   'header.localeSelectAria': '选择语言',
 
   // AI Guide
+  'ai.guide': 'AI 指南',
   'ai.heading': '用 AI 从单词书或笔记照片生成 CSV',
   'ai.body': '把照片或资料与下方的提示词发给 AI 对话助手，将返回的内容保存为 .csv 文件（如需附带照片请一起打包为 .zip），并在 Step 1 中导入。',
   'ai.copy': '复制提示词',
@@ -24,7 +25,8 @@ export default {
 - 行内数学公式使用 $...$，独立行数学公式使用 $$...$$，化学式与反应式使用 \\ce{...}
 - 普通美元符号（如金额）请写作 \\$
 - 如需在卡面插入图片，请填写同捆在 ZIP 中的照片文件名（如 apple.jpg）或图片 URL（https://...）；与文字混排时也可使用 ![](文件名或URL)
-- 无法看清的部分切勿自行猜测补充，请在 CSV 代码块下方集中列出说明`,
+- 无法看清的部分切勿自行猜测补充，请在 CSV 代码块下方集中列出说明
+- 如果没有图片且图解有助于理解，请根据原资料创建 SVG，使用 images/diagram-01.svg 等唯一文件路径，与 CSV 一起打包成 ZIP。无法创建文件时，请提供完整 SVG 代码和文件名`,
 
   // Step 1
   'step1.title': 'Step 1: 选择 CSV（或含照片的 ZIP）',

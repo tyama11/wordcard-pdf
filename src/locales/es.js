@@ -9,6 +9,7 @@ export default {
   'header.localeSelectAria': 'Seleccionar idioma',
 
   // AI Guide
+  'ai.guide': 'Guía para IA',
   'ai.heading': 'Genere un CSV con IA a partir de fotos de sus notas o tarjetas',
   'ai.body': 'Envíe sus fotos o apuntes y el siguiente prompt a un chat de IA, guarde la respuesta como .csv (o agrúpelo con fotos en un .zip) y cárguela en el Paso 1.',
   'ai.copy': 'Copiar prompt',
@@ -24,7 +25,8 @@ export default {
 - Escriba fórmulas matemáticas en línea como $...$, en bloque como $$...$$ y fórmulas o reacciones químicas como \\ce{...}
 - Escriba el símbolo de dólar literal (p. ej., precios) como \\$
 - Para incluir una imagen en una tarjeta, escriba el nombre del archivo de foto incluido en el ZIP (p. ej., apple.jpg) o una URL de imagen (https://...); para combinar con texto también puede usar ![](archivo_o_URL)
-- No adivine las partes ilegibles; indíquelas en una lista después del CSV`,
+- No adivine las partes ilegibles; indíquelas en una lista después del CSV
+- Si falta una imagen y un diagrama ayuda a comprender, cree un SVG basado en el material, asígnele una ruta única como images/diagram-01.svg e inclúyalo con el CSV en un ZIP. Si no puede crear archivos, proporcione el código SVG completo y su nombre`,
 
   // Step 1
   'step1.title': 'Paso 1: Seleccionar CSV (o ZIP con fotos)',

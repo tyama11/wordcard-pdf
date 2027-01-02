@@ -9,6 +9,7 @@ export default {
   'header.localeSelectAria': 'Select language',
 
   // AI Guide
+  'ai.guide': 'AI guide',
   'ai.heading': 'Generate a CSV from photos of vocabulary lists or notebooks using AI',
   'ai.body': 'Give your photos or notes and the prompt below to an AI chat, save the output as a .csv file (or bundle with photos in a .zip), and upload it in Step 1.',
   'ai.copy': 'Copy Prompt',
@@ -24,7 +25,8 @@ export default {
 - Format inline math as $...$, block math as $$...$$, and chemical formulas/reactions as \\ce{...}
 - Escape literal dollar signs (e.g. currency) as \\$
 - To include an image on a card face, write the photo filename bundled in the ZIP (e.g. apple.jpg) or an image URL (https://...); to mix with text, you can also use ![](filename_or_URL)
-- Do not guess unreadable text; list any illegible parts after the CSV`,
+- Do not guess unreadable text; list any illegible parts after the CSV
+- For items without images, create an SVG when a diagram would help understanding. Base it on the source, use a unique path such as images/diagram-01.svg, and include it with the CSV in one ZIP. Put answer revealing labels on the back when appropriate. If you cannot create files, provide the complete SVG source and filename`,
 
   // Step 1
   'step1.title': 'Step 1: Choose CSV (or ZIP with Photos)',

@@ -6,6 +6,12 @@ CSVファイルから、両面印刷でぴったり重なる単語カードPDF�
 
 ---
 
+## AI と一緒にカードを作る
+
+[日本語の AI 指示書](https://tyama11.github.io/wordcard-pdf/ai-guide.md)と[英語の AI 指示書](https://tyama11.github.io/wordcard-pdf/ai-guide.en.md)を Gemini、Grok、ChatGPT などに渡せます。資料から CSV を作り、図が役立つ場合は SVG を作成して ZIP にまとめる手順を収録しています。
+
+AI がファイルを作れない場合は、CSV と SVG のコードを出力するよう案内しています。アプリ上の「依頼文をコピー」からも利用できます。AI 向けの入口は [llms.txt](https://tyama11.github.io/wordcard-pdf/llms.txt) にあります。
+
 ## 特長
 
 - **CSVだけでPDF**: 表と裏のテキストを並べたCSVファイルを用意するだけで、単語カードPDFを瞬時に生成します（デフォルトは名刺サイズ・1シート10枚、4〜18枚に変更可能）。
